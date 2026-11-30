@@ -8,15 +8,15 @@
       "href": "index.html"
     },
     {
-      "label": "运动健康",
+      "label": "步履之间",
       "href": "index.html?cat=运动"
     },
     {
-      "label": "心灵随笔",
+      "label": "闲窗随笔",
       "href": "index.html?cat=随笔"
     },
     {
-      "label": "风景",
+      "label": "山野光影",
       "href": "index.html?cat=风景"
     },
     {
@@ -26,7 +26,7 @@
   ],
   "subNav": [
     {
-      "label": "后台写作 →",
+      "label": "后台写作",
       "href": "admin.html"
     }
   ],
@@ -41,5 +41,5 @@
       "全站内容遵循知识共享「署名—非商业性使用—禁止演绎 4.0」许可协议（CC BY-NC-ND 4.0）。"
     ]
   },
-  "updated_at": "2026-11-23T07:34:08.769Z"
+  "updated_at": "2026-11-30T14:10:18.260233Z"
 }
