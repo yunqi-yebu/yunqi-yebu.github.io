@@ -263,15 +263,16 @@ window.bumpViewCount = bumpViewCount;
 // 文件不存在时用 DEFAULT_SITE（与页面内置的默认文案一致），保证站点始终可用。
 const DEFAULT_SITE = {
   title: "云栖野步",
-  subtitle: "做 知 识 传 递 的 催 化 剂",
+  subtitle: "风是自由的味道",
   footer: "© 云栖野步 · 由 Gitee 免费托管",
   nav: [
     { label: "首页", href: "index.html" },
-    { label: "运动", href: "index.html?cat=运动" },
-    { label: "随笔", href: "index.html?cat=随笔" },
+    { label: "步履之间", href: "index.html?cat=运动" },
+    { label: "闲窗随笔", href: "index.html?cat=随笔" },
+    { label: "山野光影", href: "index.html?cat=风景" },
     { label: "关于我", href: "about.html" },
   ],
-  subNav: [{ label: "后台写作 →", href: "admin.html" }],
+  subNav: [{ label: "后台写作", href: "admin.html" }],
   about: {
     title: "关于我",
     note: "",
@@ -392,11 +393,37 @@ function navIsActive(href) {
   for (const [k, v] of target) if (cur.get(k) !== v) return false;
   return true;
 }
+// 侧边栏统一图标：线性 SVG（24×24 网格、1.7 描边、currentColor 继承文字色）。
+// 图标按 href 的分类参数与 label 关键词自动匹配，因此后台重命名或新增栏目不会丢失图标。
+const NAV_ICONS = {
+  home: '<path d="M3 10.6 12 3.2l9 7.4"/><path d="M5.6 9.2V20.5h12.8V9.2"/><path d="M9.7 20.5v-6h4.6v6"/>',
+  activity: '<path d="M3 12h3.5l2.5-6 4 12 2.5-6H21"/>',
+  feather: '<path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><path d="M16 8 2 22"/><path d="M17.5 15H9"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  dot: '<path d="m9 6 6 6-6 6"/>',
+};
+function navIconKey(href, label) {
+  const h = String(href || "");
+  const l = String(label || "");
+  if (/admin\.html/i.test(h) || /后台|写作|管理/.test(l)) return "pen";
+  if (/about\.html/i.test(h) || /关于/.test(l)) return "user";
+  if (/cat=风景/.test(h) || /风景|光影|山野|摄影|途中/.test(l)) return "image";
+  if (/cat=随笔/.test(h) || /随笔|闲笔|杂记|手记/.test(l)) return "feather";
+  if (/cat=运动/.test(h) || /运动|跑|步履|行脚|足迹/.test(l)) return "activity";
+  if (/首页|全部/.test(l) || (/^index\.html$/i.test(h) && h.indexOf("?") < 0)) return "home";
+  return "dot";
+}
+function navIconSvg(href, label) {
+  const key = navIconKey(href, label);
+  return `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[key] || NAV_ICONS.dot}</svg>`;
+}
 function renderNavList(container, items) {
   if (!container || !Array.isArray(items)) return;
   container.innerHTML = items.map((it) => {
     const active = navIsActive(it.href) ? ' class="active"' : "";
-    return `<a href="${siteEsc(it.href || "#")}"${active}>${siteEsc(it.label || "")}</a>`;
+    return `<a href="${siteEsc(it.href || "#")}"${active}>${navIconSvg(it.href, it.label)}<span>${siteEsc(it.label || "")}</span></a>`;
   }).join("");
 }
 
