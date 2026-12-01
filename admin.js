@@ -321,6 +321,30 @@ async function renderSiteSettings() {
         </div>
       </section>
 
+      <section class="set-card">
+        <h3>首 页 字 体 与 字 号</h3>
+        <div class="set-note">仅影响首页内容区（文章列表、分类与标签），侧边栏保持原有版式；字体均为系统常见字体，无需加载外部资源。</div>
+        <div class="typo-row">
+          <div class="field">
+            <label>字体</label>
+            <select id="s-font">
+              ${(window.Cloud.HOME_FONTS || []).map((f) => `<option value="${f.key}" ${site.typo.font === f.key ? "selected" : ""}>${escapeHtml(f.label)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label>字号</label>
+            <select id="s-fontsize">
+              ${(window.Cloud.HOME_FONT_SIZES || [15]).map((v) => `<option value="${v}" ${Number(site.typo.fontSize) === v ? "selected" : ""}>${v}px${v === 15 ? "（默认）" : ""}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="typo-preview" id="typo-preview">
+          <div class="tp-label">实 时 预 览</div>
+          <div class="tp-title">风从脚下起，人向自由去</div>
+          <div class="tp-text">把日常里那些细碎的念头随手记下来，跑步与书写，都是与生活认真交谈的方式。</div>
+        </div>
+      </section>
+
       <div class="set-actions">
         <button class="btn" id="save-site">保 存 设 置</button>
         <span class="set-note">保存后前台刷新即可生效</span>
@@ -344,6 +368,23 @@ async function renderSiteSettings() {
   };
   document.getElementById("nav-add").onclick = () => addRow(nav, drawNav, "nav-editor");
   document.getElementById("subnav-add").onclick = () => addRow(subNav, drawSub, "subnav-editor");
+
+  // 字体与字号：选择时即时预览，保存前所见即所得
+  const fontSel = document.getElementById("s-font");
+  const sizeSel = document.getElementById("s-fontsize");
+  const preview = document.getElementById("typo-preview");
+  const homeFonts = window.Cloud.HOME_FONTS || [];
+  const updateTypoPreview = () => {
+    const f = homeFonts.find((x) => x.key === fontSel.value) || homeFonts[0];
+    const size = Number(sizeSel.value) || 15;
+    preview.style.fontFamily = f ? f.stack : "inherit";
+    preview.style.fontSize = size + "px";
+    const title = preview.querySelector(".tp-title");
+    if (title) title.style.fontSize = (size * 1.333).toFixed(2) + "px";
+  };
+  fontSel.onchange = updateTypoPreview;
+  sizeSel.onchange = updateTypoPreview;
+  updateTypoPreview();
 
   document.getElementById("save-site").onclick = async () => {
     const msg = document.getElementById("site-msg");
@@ -371,6 +412,10 @@ async function renderSiteSettings() {
       footer: document.getElementById("s-footer").value,
       nav: clean(navFinal),
       subNav: clean(subFinal),
+      typo: {
+        font: document.getElementById("s-font").value,
+        fontSize: Number(document.getElementById("s-fontsize").value) || 15,
+      },
       about: {
         title: document.getElementById("a-title").value.trim() || "关于我",
         note: document.getElementById("a-note").value,
