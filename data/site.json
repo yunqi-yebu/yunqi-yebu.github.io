@@ -9,15 +9,15 @@
     },
     {
       "label": "步履之间",
-      "href": "index.html?cat=运动"
+      "href": "index.html?cat=步履之间"
     },
     {
       "label": "闲窗随笔",
-      "href": "index.html?cat=随笔"
+      "href": "index.html?cat=闲窗随笔"
     },
     {
       "label": "山野光影",
-      "href": "index.html?cat=风景"
+      "href": "index.html?cat=山野光影"
     },
     {
       "label": "关于我",
@@ -41,5 +41,5 @@
       "全站内容遵循知识共享「署名—非商业性使用—禁止演绎 4.0」许可协议（CC BY-NC-ND 4.0）。"
     ]
   },
-  "updated_at": "2026-11-30T14:10:18.260233Z"
+  "updated_at": "2026-12-01T01:48:53.814Z"
 }
