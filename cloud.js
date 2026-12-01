@@ -261,6 +261,17 @@ window.bumpViewCount = bumpViewCount;
 // ===== 站点设置（标题/副标题/侧边栏导航/关于我）=====
 // 存于仓库 data/site.json，与文章数据同一套读写方式；后台可编辑，前台读取后渲染。
 // 文件不存在时用 DEFAULT_SITE（与页面内置的默认文案一致），保证站点始终可用。
+// 首页可选字体：全部为系统常见字体栈，不加载外部字体资源，离线与移动端均可用
+const HOME_FONTS = [
+  { key: "default", label: "系统默认（无衬线）", stack: '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif' },
+  { key: "serif",   label: "宋体 / 思源宋体",   stack: '"Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif' },
+  { key: "sans",    label: "黑体 / 微软雅黑",   stack: '"PingFang SC", "Microsoft YaHei", "Heiti SC", "Noto Sans SC", sans-serif' },
+  { key: "kai",     label: "楷体",              stack: '"Kaiti SC", "STKaiti", "KaiTi", "楷体", serif' },
+  { key: "round",   label: "圆体 / 幼圆",       stack: '"Yuanti SC", "YouYuan", "幼圆", "PingFang SC", sans-serif' },
+  { key: "mono",    label: "等宽字体",          stack: '"SFMono-Regular", Consolas, "Courier New", monospace' },
+];
+const HOME_FONT_SIZES = [14, 15, 16, 17, 18, 19, 20];
+
 const DEFAULT_SITE = {
   title: "云栖野步",
   subtitle: "风是自由的味道",
@@ -273,6 +284,8 @@ const DEFAULT_SITE = {
     { label: "关于我", href: "about.html" },
   ],
   subNav: [{ label: "后台写作", href: "admin.html" }],
+  // 首页排版：字体枚举 + 基准字号（px），后台「站点设置」可改并持久保存
+  typo: { font: "default", fontSize: 15 },
   about: {
     title: "关于我",
     note: "",
@@ -293,6 +306,13 @@ function normalizeSite(raw) {
   s.nav = Array.isArray(s.nav) ? s.nav : base.nav;
   s.subNav = Array.isArray(s.subNav) ? s.subNav : base.subNav;
   s.about = Object.assign({}, DEFAULT_SITE.about, s.about || {});
+  // 首页排版：字体枚举与字号白名单校验，脏数据一律回退默认值
+  const t = Object.assign({}, DEFAULT_SITE.typo, s.typo || {});
+  s.typo = {
+    font: HOME_FONTS.some((f) => f.key === t.font) ? t.font : DEFAULT_SITE.typo.font,
+    fontSize: HOME_FONT_SIZES.indexOf(Number(t.fontSize)) >= 0
+      ? Number(t.fontSize) : DEFAULT_SITE.typo.fontSize,
+  };
   // 站点说明列表：允许字符串数组或换行分隔的字符串，统一转为非空字符串数组
   let rules = s.about.rules;
   if (typeof rules === "string") rules = rules.split("\n");
@@ -427,6 +447,15 @@ function renderNavList(container, items) {
   }).join("");
 }
 
+// 首页字体/字号：注入 :root 的 CSS 变量，仅首页 body 带 page-home 时生效
+function applyHomeTypo(site) {
+  if (!document.body || !document.body.classList.contains("page-home")) return;
+  const s = normalizeSite(site);
+  const f = HOME_FONTS.find((x) => x.key === s.typo.font) || HOME_FONTS[0];
+  document.documentElement.style.setProperty("--home-font", f.stack);
+  document.documentElement.style.setProperty("--home-fs", s.typo.fontSize + "px");
+}
+
 // 把站点设置应用到当前页面：标题、副标题、侧边栏导航、页脚、浏览器标题
 function applySiteChrome(site) {
   const s = normalizeSite(site);
@@ -438,6 +467,7 @@ function applySiteChrome(site) {
   if (document.title && document.title.indexOf("云栖野步") >= 0) {
     document.title = document.title.split("云栖野步").join(s.title);
   }
+  applyHomeTypo(s);
   window.__site = s;
   return s;
 }
@@ -456,5 +486,6 @@ function initChrome() {
 
 Object.assign(window.Cloud, {
   getSite, loadSiteForWrite, saveSite, applySiteChrome, initChrome,
+  HOME_FONTS, HOME_FONT_SIZES, applyHomeTypo,
 });
 window.DEFAULT_SITE = DEFAULT_SITE;
