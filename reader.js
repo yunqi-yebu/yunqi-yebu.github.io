@@ -4,6 +4,8 @@ const categoryListEl = document.getElementById("category-list");
 const tagListEl = document.getElementById("tag-list");
 
 let allPosts = [];
+let categories = [];        // 作品分类：来自站点导航 [{value,label}]
+let categoryLabelMap = {};   // 分类键 → 显示名
 let activeCategory = null;
 let activeTag = null;
 
@@ -27,12 +29,12 @@ function escapeHtml(s) {
 }
 
 function renderChips() {
-  const cats = [...new Set(allPosts.map((p) => p.category).filter(Boolean))];
+  // 作品分类直接取自主页导航配置，顺序与栏目一致；标签仍取自文章数据
   const tags = [...new Set(allPosts.flatMap((p) => p.tags || []).filter(Boolean))];
 
   categoryListEl.innerHTML =
     `<span class="chip ${!activeCategory ? "active" : ""}" data-cat="">全部</span>` +
-    cats.map((c) => `<span class="chip ${activeCategory === c ? "active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</span>`).join("");
+    categories.map((c) => `<span class="chip ${activeCategory === c.value ? "active" : ""}" data-cat="${escapeHtml(c.value)}">${escapeHtml(c.label)}</span>`).join("");
 
   tagListEl.innerHTML =
     `<span class="chip ${!activeTag ? "active" : ""}" data-tag="">全部</span>` +
@@ -71,7 +73,8 @@ function renderList() {
   essayListEl.innerHTML = posts.map((p) => {
     const tags = (p.tags || []).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join("");
     const cover = p.cover_image ? `<img class="essay-cover" src="${p.cover_image}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : "";
-    const cat = p.category ? escapeHtml(p.category) : "";
+    // 分类显示名取自主页栏目配置，栏目已删除或历史数据时回退原值
+    const cat = p.category ? escapeHtml(categoryLabelMap[p.category] || p.category) : "";
     const metaLeft = [fmtDate(p.created_at), cat].filter(Boolean).join('<span class="dot">·</span>');
     // 访问量：本机 localStorage 计数，纯静态站无法统计所有访客
     const views = window.getViewCount ? window.getViewCount(p.id) : 0;
@@ -93,25 +96,26 @@ function renderList() {
   }).join("");
 }
 
-async function load() {
-  try {
-    allPosts = (await Cloud.getPosts())
-      .filter((p) => p.status === "published")
-      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+// 站点配置与文章数据并行加载；两者就绪后按同一份配置渲染分类、筛选与列表
+const siteReady = (window.Cloud && Cloud.initChrome)
+  ? Cloud.initChrome().catch(() => window.__site || window.DEFAULT_SITE || null)
+  : Promise.resolve(window.DEFAULT_SITE || null);
+const postsReady = Cloud.getPosts();
 
-    if (!allPosts.length) {
-      essayListEl.innerHTML = '<div class="empty">这里还没有发布任何随笔，去后台写第一篇吧。</div>';
-      return;
-    }
-    renderChips();
-    renderList();
-  } catch (err) {
-    console.error(err);
-    essayListEl.innerHTML = '<div class="empty">加载失败，请稍后重试。</div>';
+Promise.all([siteReady, postsReady]).then(([site, posts]) => {
+  categories = Cloud.getCategories ? Cloud.getCategories(site || window.DEFAULT_SITE) : [];
+  categoryLabelMap = Object.fromEntries(categories.map((c) => [c.value, c.label]));
+  allPosts = posts
+    .filter((p) => p.status === "published")
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+  renderChips(); // 分类来自导航，即使暂无文章也照常展示
+  if (!allPosts.length) {
+    essayListEl.innerHTML = '<div class="empty">这里还没有发布任何随笔，去后台写第一篇吧。</div>';
+    return;
   }
-}
-
-load();
-
-// 站点设置（标题/副标题/侧边栏导航/页脚）由后台维护，页面加载后套用
-if (window.Cloud && Cloud.initChrome) Cloud.initChrome();
+  renderList();
+}).catch((err) => {
+  console.error(err);
+  essayListEl.innerHTML = '<div class="empty">加载失败，请稍后重试。</div>';
+});
