@@ -61,7 +61,11 @@ async function load() {
 
     const tags = (p.tags || []).map((t) => `<span class="tag">${escapeHtml(t)}</span>`).join(" ");
     const cover = p.cover_image ? `<img class="post-cover" src="${p.cover_image}" alt="" referrerpolicy="no-referrer" />` : "";
-    const meta = [fmtDate(p.created_at), p.category ? escapeHtml(p.category) : ""].filter(Boolean).join(" · ");
+    // 分类显示名跟随主页栏目配置（栏目改名后自动同步）
+    const catLabel = p.category
+      ? (Cloud.categoryLabel ? Cloud.categoryLabel(site, p.category) : p.category)
+      : "";
+    const meta = [fmtDate(p.created_at), catLabel ? escapeHtml(catLabel) : ""].filter(Boolean).join(" · ");
     // 本机访问量：进入详情页 +1（30 秒内刷新不重复计数）
     const views = window.bumpViewCount ? window.bumpViewCount(p.id) : 0;
     const viewBadge = `<span class="view-count" title="本机访问次数">
