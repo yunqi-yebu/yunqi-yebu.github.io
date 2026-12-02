@@ -30,17 +30,26 @@ function makeExcerpt(md) {
 function parseTags(str) {
   return [...new Set((str || "").split(/[,，\s]+/).map((t) => t.trim()).filter(Boolean))];
 }
-// 生成「作品分类」下拉选项：选项取自当前已有作品的分类数据。
-// current 为编辑时的原分类；若其不在已有列表中（历史数据或已被清空分类），补入该项，
+// 生成「作品分类」下拉选项：选项直接取自主页导航派生的分类列表（Cloud.getCategories）。
+// 栏目增、删、改、调序后自动随之更新，不再从文章数据或独立配置中维护。
+// current 为编辑时的原分类键；若其已不在栏目配置中（栏目被删或历史数据），补入临时项，
 // 确保编辑时能正确回显、保存时不会把原分类覆盖丢失。
-function buildCategoryOptions(posts, current) {
-  const existing = [...new Set((posts || []).map((d) => (d?.category || "").trim()).filter(Boolean))];
+function buildCategoryOptions(categories, current) {
+  const list = (categories || []).filter((c) => c && c.value);
   const value = (current || "").trim();
-  const list = value && !existing.includes(value) ? [...existing, value] : existing;
+  const opts = value && !list.some((c) => c.value === value)
+    ? [...list, { value, label: value }]
+    : list;
   return (
     `<option value="" ${value ? "" : "selected"}>请选择作品分类</option>` +
-    list.map((c) => `<option value="${escapeHtml(c)}" ${value === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")
+    opts.map((c) => `<option value="${escapeHtml(c.value)}" ${value === c.value ? "selected" : ""}>${escapeHtml(c.label)}</option>`).join("")
   );
+}
+
+// 读取最新站点配置并派生作品分类；后台改动栏目后进入编辑器即可看到更新
+async function loadSiteCategories() {
+  const site = await Cloud.getSite().catch(() => null);
+  return Cloud.getCategories(site || window.DEFAULT_SITE);
 }
 function setMsg(el, text, kind) {
   el.textContent = text || "";
@@ -160,6 +169,8 @@ async function loadMyPosts() {
     state.posts = data.posts || [];
     state.sha = data.sha || null;
     const posts = state.posts;
+    // 列表中的分类显示名同样跟随主页栏目配置
+    const catLabels = Object.fromEntries((await loadSiteCategories().catch(() => [])).map((c) => [c.value, c.label]));
 
     if (!posts.length) {
       wrap.innerHTML = '<div class="empty">还没有随笔，点击上方「写新随笔」开始吧。</div>';
@@ -177,7 +188,7 @@ async function loadMyPosts() {
           <div class="manage-item" data-id="${p.id}">
             <div>
               <div class="mi-title">${escapeHtml(p.title)}${badge}</div>
-              <div class="mi-meta">${fmtDate(p.created_at)} · ${escapeHtml(p.category || "未分类")}</div>
+              <div class="mi-meta">${fmtDate(p.created_at)} · ${escapeHtml((p.category && (catLabels[p.category] || p.category)) || "未分类")}</div>
             </div>
             <div class="mi-actions">
               <button class="btn btn-ghost btn-sm act-edit">编辑</button>
@@ -301,7 +312,7 @@ async function renderSiteSettings() {
 
       <section class="set-card">
         <h3>侧 边 栏 导 航</h3>
-        <div class="set-note">可重命名、修改链接、上下调整顺序；链接支持 index.html?cat=分类 形式。</div>
+        <div class="set-note">可重命名、修改链接、上下调整顺序；链接支持 index.html?cat=分类 形式。带 ?cat= 的栏目即为作品分类，新增／改名／调序后自动同步到前台分类与编辑器下拉框（栏目名作显示，cat 值作分类键）。</div>
         <div class="nav-editor" id="nav-editor"></div>
         <button type="button" class="btn btn-ghost btn-sm" id="nav-add" style="margin-top:12px">＋ 新增栏目</button>
       </section>
@@ -451,7 +462,7 @@ async function renderSiteSettings() {
 }
 
 // ---------------- 编辑器 ----------------
-function renderEditor(post) {
+async function renderEditor(post) {
   const isEdit = !!post;
   const form = {
     title: post?.title || "",
@@ -463,8 +474,8 @@ function renderEditor(post) {
     typography: post?.typography || { fontSize: 17, lineHeight: 1.95, indent: 2 },
   };
 
-  // 分类下拉选项：来源为当前已有作品的分类数据，编辑时按原分类选中
-  const categoryOptions = buildCategoryOptions(state.posts, form.category);
+  // 作品分类直接取自主页导航配置，编辑时按原分类键选中
+  const categoryOptions = buildCategoryOptions(await loadSiteCategories().catch(() => []), form.category);
 
   root.innerHTML = `
     <div class="admin-top">
