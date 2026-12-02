@@ -30,7 +30,7 @@ function makeExcerpt(md) {
 function parseTags(str) {
   return [...new Set((str || "").split(/[,，\s]+/).map((t) => t.trim()).filter(Boolean))];
 }
-// 生成「分类」下拉选项：选项取自当前已有作品的分类数据。
+// 生成「作品分类」下拉选项：选项取自当前已有作品的分类数据。
 // current 为编辑时的原分类；若其不在已有列表中（历史数据或已被清空分类），补入该项，
 // 确保编辑时能正确回显、保存时不会把原分类覆盖丢失。
 function buildCategoryOptions(posts, current) {
@@ -38,7 +38,7 @@ function buildCategoryOptions(posts, current) {
   const value = (current || "").trim();
   const list = value && !existing.includes(value) ? [...existing, value] : existing;
   return (
-    `<option value="" ${value ? "" : "selected"}>未分类（默认）</option>` +
+    `<option value="" ${value ? "" : "selected"}>请选择作品分类</option>` +
     list.map((c) => `<option value="${escapeHtml(c)}" ${value === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")
   );
 }
@@ -478,7 +478,7 @@ function renderEditor(post) {
         <input type="text" id="f-title" value="${escapeHtml(form.title)}" placeholder="给这篇随笔起个名字" />
       </div>
       <div class="field">
-        <label>分类</label>
+        <label>作品分类</label>
         <select id="f-category">${categoryOptions}</select>
       </div>
       <div class="field">
