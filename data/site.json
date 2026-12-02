@@ -9,15 +9,15 @@
     },
     {
       "label": "步履之间",
-      "href": "index.html?cat=步履之间"
+      "href": "index.html?cat=运动"
     },
     {
       "label": "闲窗随笔",
-      "href": "index.html?cat=闲窗随笔"
+      "href": "index.html?cat=随笔"
     },
     {
       "label": "山野光影",
-      "href": "index.html?cat=山野光影"
+      "href": "index.html?cat=风景"
     },
     {
       "label": "关于我",
@@ -41,7 +41,7 @@
       "全站内容遵循知识共享「署名—非商业性使用—禁止演绎 4.0」许可协议（CC BY-NC-ND 4.0）。"
     ]
   },
-  "updated_at": "2026-12-01T01:57:34.506999Z",
+  "updated_at": "2026-12-02T03:47:16.277571Z",
   "typo": {
     "font": "default",
     "fontSize": 15
