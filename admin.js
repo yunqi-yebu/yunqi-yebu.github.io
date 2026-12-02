@@ -30,6 +30,18 @@ function makeExcerpt(md) {
 function parseTags(str) {
   return [...new Set((str || "").split(/[,，\s]+/).map((t) => t.trim()).filter(Boolean))];
 }
+// 生成「分类」下拉选项：选项取自当前已有作品的分类数据。
+// current 为编辑时的原分类；若其不在已有列表中（历史数据或已被清空分类），补入该项，
+// 确保编辑时能正确回显、保存时不会把原分类覆盖丢失。
+function buildCategoryOptions(posts, current) {
+  const existing = [...new Set((posts || []).map((d) => (d?.category || "").trim()).filter(Boolean))];
+  const value = (current || "").trim();
+  const list = value && !existing.includes(value) ? [...existing, value] : existing;
+  return (
+    `<option value="" ${value ? "" : "selected"}>未分类（默认）</option>` +
+    list.map((c) => `<option value="${escapeHtml(c)}" ${value === c ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")
+  );
+}
 function setMsg(el, text, kind) {
   el.textContent = text || "";
   el.className = "form-msg" + (kind ? " " + kind : "");
@@ -451,6 +463,9 @@ function renderEditor(post) {
     typography: post?.typography || { fontSize: 17, lineHeight: 1.95, indent: 2 },
   };
 
+  // 分类下拉选项：来源为当前已有作品的分类数据，编辑时按原分类选中
+  const categoryOptions = buildCategoryOptions(state.posts, form.category);
+
   root.innerHTML = `
     <div class="admin-top">
       <h1>${isEdit ? "编 辑 随 笔" : "写 新 随 笔"}</h1>
@@ -464,8 +479,7 @@ function renderEditor(post) {
       </div>
       <div class="field">
         <label>分类</label>
-        <input type="text" id="f-category" list="cat-list" value="${escapeHtml(form.category)}" placeholder="如：生活 / 读书" />
-        <datalist id="cat-list"></datalist>
+        <select id="f-category">${categoryOptions}</select>
       </div>
       <div class="field">
         <label>标签（逗号分隔）</label>
@@ -534,11 +548,7 @@ function renderEditor(post) {
   const lhEl = document.getElementById("f-lineheight");
   const indEl = document.getElementById("f-indent");
 
-  // 分类候选
-  try {
-    const cats = [...new Set(state.posts.map((d) => d.category).filter(Boolean))];
-    document.getElementById("cat-list").innerHTML = cats.map((c) => `<option value="${escapeHtml(c)}">`).join("");
-  } catch (_) {}
+  // 分类下拉选项已在模板中由 buildCategoryOptions() 一次性生成，无需后置填充
 
   // 封面预览
   function refreshCover() {
