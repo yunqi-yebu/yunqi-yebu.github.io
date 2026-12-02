@@ -356,6 +356,36 @@ async function getSite() {
   return normalizeSite(cached || DEFAULT_SITE);
 }
 
+// 作品分类的唯一数据源：首页侧边栏导航中带 ?cat= 的栏目项。
+// label（栏目名）用于界面显示，cat 参数值作为分类键用于文章 category 存储与 URL 筛选。
+// 栏目新增、删除、改名、调序后，下拉框、前台分类与筛选自动随之变化，
+// 无需另建分类配置，也不硬编码任何标签。
+function getCategories(site) {
+  const nav = (site && Array.isArray(site.nav)) ? site.nav : [];
+  const out = [];
+  const seen = new Set();
+  nav.forEach((it) => {
+    if (!it) return;
+    const m = String(it.href || "").match(/[?&]cat=([^&#]*)/);
+    if (!m) return; // 只有带 cat 参数的栏目才是作品分类
+    let value;
+    try { value = decodeURIComponent(m[1]); } catch (_) { value = m[1]; }
+    value = String(value).trim();
+    if (!value || seen.has(value)) return;
+    seen.add(value);
+    const label = String(it.label || "").trim() || value;
+    out.push({ value, label });
+  });
+  return out;
+}
+
+// 分类键 → 显示名；栏目已删除或历史数据时回退显示原值，避免文章分类消失
+function categoryLabel(site, value) {
+  if (!value) return "";
+  const hit = getCategories(site).find((c) => c.value === value);
+  return hit ? hit.label : String(value);
+}
+
 // 读取站点设置（含 sha，用于写入）
 async function loadSiteForWrite(token) {
   try {
@@ -486,6 +516,7 @@ function initChrome() {
 
 Object.assign(window.Cloud, {
   getSite, loadSiteForWrite, saveSite, applySiteChrome, initChrome,
+  getCategories, categoryLabel,
   HOME_FONTS, HOME_FONT_SIZES, applyHomeTypo,
 });
 window.DEFAULT_SITE = DEFAULT_SITE;
