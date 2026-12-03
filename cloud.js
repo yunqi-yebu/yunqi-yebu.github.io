@@ -296,6 +296,15 @@ const DEFAULT_SITE = {
       "站内文字与图片均为本人原创记录，如需引用或转载，请事先告知并注明来源。",
       "全站内容遵循知识共享「署名—非商业性使用—禁止演绎 4.0」许可协议（CC BY-NC-ND 4.0）。",
     ],
+    // 许可协议说明：关于我页规则区下方的可折叠说明块，后台「站点设置 → 关于我」可编辑
+    licenseNote: {
+      title: "关于「CC BY-NC-ND 4.0」",
+      content: [
+        "上方声明中的 CC BY-NC-ND 4.0，是知识共享（Creative Commons）许可协议的版本标识，用来说明这里的文字与照片可以被怎样使用。拆开看：BY 是署名，转载时须保留作者与原文出处；NC 是非商业性使用，不得用于以盈利为目的的场景；ND 是禁止演绎，不能改写、摘编、翻译或重新拼接后再发布；4.0 指该协议的国际版本。",
+        "换句话说，你可以把整篇文章原样分享给朋友、转到自己的非商业页面，或用于公益性质的课堂与读书分享，只要写清「作者：云栖野步」并附上原文链接。以下情形不在许可范围内：商业公众号、付费课程、宣传物料等商业用途，以及任何摘录、改写、翻译或二次创作——如有需要，请通过页面上的邮箱与我联系。是否属于「商业目的」有时取决于具体使用情境，边界模糊时也欢迎来信确认。",
+        "协议不转移著作权，文章与照片仍归本人所有；文内若出现第三方素材，以其各自授权为准。另外，规则中提到的「事先告知」是礼貌性请求，并非本许可附加的前置条件。",
+      ].join("\n\n"),
+    },
   },
 };
 const SITE_CACHE_KEY = "yqyb_site_cache";
@@ -319,6 +328,14 @@ function normalizeSite(raw) {
   s.about.rules = Array.isArray(rules)
     ? rules.map((r) => String(r).trim()).filter(Boolean)
     : DEFAULT_SITE.about.rules;
+  // 许可协议说明：兼容旧数据（纯字符串 / 缺字段），正文留空时前台整块隐藏
+  const ln = s.about.licenseNote;
+  const lnTitle = (ln && typeof ln === "object" && ln.title) || DEFAULT_SITE.about.licenseNote.title;
+  const lnContent = typeof ln === "string" ? ln : ((ln && ln.content) || "");
+  s.about.licenseNote = {
+    title: String(lnTitle).trim(),
+    content: String(lnContent).trim(),
+  };
   s.nav = s.nav.filter((it) => it && (it.label || it.href));
   s.subNav = s.subNav.filter((it) => it && (it.label || it.href));
   return s;
