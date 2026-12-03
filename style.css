@@ -603,6 +603,43 @@ html, body { overflow-x: hidden; }
   .about-rules li { font-size: 13px; line-height: 1.95; }
 }
 
+/* ---------- 关于我：许可协议说明（可折叠） ----------
+   与规则列表同一套卡片语言，默认收起；标题与正文来自站点设置。 */
+.license-note {
+  margin-top: 16px; background: #fff;
+  border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+}
+.license-note > summary {
+  display: flex; align-items: center; gap: 10px; cursor: pointer;
+  list-style: none; padding: 14px 22px;
+  font-family: var(--serif); font-size: 14px; font-weight: 600;
+  letter-spacing: 0.06em; color: var(--ink-soft);
+  transition: color .18s ease, background .18s ease;
+}
+.license-note > summary::-webkit-details-marker { display: none; }
+.license-note > summary::before {
+  content: "?"; flex: none; width: 20px; height: 20px; line-height: 19px;
+  text-align: center; border-radius: 50%;
+  border: 1px solid var(--accent-soft);
+  font-family: var(--sans); font-size: 12px; font-weight: 400; color: var(--accent);
+}
+.license-note > summary::after {
+  content: "＋"; margin-left: auto; flex: none;
+  font-family: var(--sans); font-size: 14px; font-weight: 400; color: var(--ink-faint);
+}
+.license-note[open] > summary::after { content: "−"; }
+.license-note > summary:hover { background: var(--paper); color: var(--accent); }
+.license-note > summary:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: -2px; }
+.license-note-body { padding: 4px 22px 20px; border-top: 1px solid var(--line); }
+.license-note-body p {
+  margin: 14px 0 0; font-size: 13.5px; line-height: 2.05; color: var(--ink-soft);
+}
+@media (max-width: 760px) {
+  .license-note > summary { padding: 13px 16px; }
+  .license-note-body { padding: 2px 16px 16px; }
+  .license-note-body p { font-size: 13px; line-height: 1.95; }
+}
+
 /* ---------- 首页字体与字号（后台「站点设置」可改） ----------
    --home-font / --home-fs 由 cloud.js 注入 :root；未设置时回退到原有默认值。
    仅首页 .page-home 生效，其他页面与侧边栏版式不受影响。
