@@ -286,6 +286,7 @@ async function renderSiteSettings() {
 
   const nav = (site.nav || []).map((x) => ({ label: x.label || "", href: x.href || "" }));
   const subNav = (site.subNav || []).map((x) => ({ label: x.label || "", href: x.href || "" }));
+  const licenseNote = site.about.licenseNote || {};
 
   root.innerHTML = `
     <div class="admin-top">
@@ -341,6 +342,14 @@ async function renderSiteSettings() {
         <div class="field full">
           <label>站点说明（关于我页面底部的列表，每行一条，留空则整栏隐藏）</label>
           <textarea id="a-rules" class="set-textarea" style="min-height:130px">${escapeHtml((site.about.rules || []).join("\n"))}</textarea>
+        </div>
+        <div class="field full">
+          <label>许可说明标题（显示在说明列表下方的折叠栏）</label>
+          <input type="text" id="a-license-title" maxlength="60" value="${escapeHtml(licenseNote.title || "")}" placeholder="如：关于「CC BY-NC-ND 4.0」" />
+        </div>
+        <div class="field full">
+          <label>许可说明正文（空行分段，留空则折叠栏不显示）</label>
+          <textarea id="a-license-content" class="set-textarea" style="min-height:150px">${escapeHtml(licenseNote.content || "")}</textarea>
         </div>
       </section>
 
@@ -444,6 +453,10 @@ async function renderSiteSettings() {
         note: document.getElementById("a-note").value,
         content: document.getElementById("a-content").value,
         rules: document.getElementById("a-rules").value.split("\n").map((t) => t.trim()).filter(Boolean),
+        licenseNote: {
+          title: document.getElementById("a-license-title").value.trim(),
+          content: document.getElementById("a-license-content").value.trim(),
+        },
       },
     };
     btn.disabled = true;
