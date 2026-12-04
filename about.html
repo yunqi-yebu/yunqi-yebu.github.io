@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>关于我 · 云栖野步</title>
-  <link rel="stylesheet" href="style.css?v=20261204c" />
+  <link rel="stylesheet" href="style.css?v=20261204d" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="config.js?v=20261204c"></script>
-  <script src="cloud.js?v=20261204c"></script>
+  <script src="config.js?v=20261204d"></script>
+  <script src="cloud.js?v=20261204d"></script>
 </head>
 <body>
   <div class="layout">
@@ -61,6 +61,11 @@
                 </span>
               </figcaption>
               <div class="chart-grid" id="chart-grid"></div>
+              <div class="chart-preview" id="chart-preview" role="dialog" aria-modal="false" aria-labelledby="chart-preview-title" hidden>
+                <div class="chart-preview-title" id="chart-preview-title"></div>
+                <div class="chart-preview-body" id="chart-preview-body"></div>
+                <div class="chart-preview-hint">再次点击卡片或按 Esc 关闭</div>
+              </div>
               <div class="chart-basis">
                 依据《中华人民共和国民法典》《中华人民共和国个人信息保护法》《中华人民共和国著作权法》
                 《中华人民共和国网络安全法》《网络信息内容生态治理规定》等现行法律法规 · 内容许可 CC BY-NC-ND 4.0
@@ -144,7 +149,7 @@
 
         const chartItems = sections.filter((s) => s.name);
         document.getElementById("chart-grid").innerHTML = chartItems.map((s, i) => `
-          <div class="chart-node chart-node--${KINDS[i] || "duty"}">
+          <div class="chart-node chart-node--${KINDS[i] || "duty"}" data-stmt-index="${i}" tabindex="0" role="button" aria-haspopup="dialog" aria-controls="chart-preview" aria-expanded="false" title="悬停或点击查看完整条款">
             <span class="chart-no">${esc(s.no)}</span>
             <span class="chart-ico">${ICONS[i % ICONS.length]}</span>
             <span class="chart-name">${esc(s.name)}</span>
@@ -157,8 +162,109 @@
             <span class="stmt-item-no">${esc(s.no)}</span>
             <p>${s.name ? `<strong>${esc(s.name)}</strong>　` : ""}${s.text}</p>
           </div>`).join("");
+        initChartPreview();
       }
       await renderStats();
+    }
+
+    // 六块条款卡片：悬停预览，点击固定；再次点击、移开或 Esc 恢复
+    function initChartPreview() {
+      const pop = document.getElementById("chart-preview");
+      const grid = document.getElementById("chart-grid");
+      if (!pop || !grid) return;
+      let activeNode = null;
+      let pinnedNode = null;
+      let hideTimer = null;
+
+      const clearTimer = () => { clearTimeout(hideTimer); hideTimer = null; };
+      const setExpanded = (node, open) => {
+        if (node) node.setAttribute("aria-expanded", open ? "true" : "false");
+      };
+      const hide = () => {
+        clearTimer();
+        setExpanded(activeNode, false);
+        activeNode = null;
+        pinnedNode = null;
+        pop.hidden = true;
+      };
+      const place = (node) => {
+        const width = Math.min(560, window.innerWidth - 24);
+        const rect = node.getBoundingClientRect();
+        pop.style.width = width + "px";
+        const maxHeight = Math.max(180, Math.round(window.innerHeight * 0.62));
+        pop.style.maxHeight = maxHeight + "px";
+        let left = Math.min(Math.max(12, rect.left), window.innerWidth - width - 12);
+        let top = rect.bottom + 10;
+        const height = Math.min(pop.scrollHeight, maxHeight);
+        if (top + height > window.innerHeight - 12) top = Math.max(12, rect.top - height - 10);
+        pop.style.left = left + "px";
+        pop.style.top = top + "px";
+      };
+      const show = (node) => {
+        const item = document.getElementById("stmt-item-" + (Number(node.dataset.stmtIndex) + 1));
+        if (!item) return;
+        clearTimer();
+        if (activeNode && activeNode !== node) setExpanded(activeNode, false);
+        activeNode = node;
+        document.getElementById("chart-preview-title").textContent = item.querySelector("strong")
+          ? item.querySelector("strong").textContent
+          : (node.querySelector(".chart-name").textContent || "完整条款");
+        const body = item.querySelector("p");
+        document.getElementById("chart-preview-body").innerHTML = body ? body.innerHTML : item.innerHTML;
+        pop.hidden = false;
+        setExpanded(node, true);
+        place(node);
+      };
+      const scheduleHide = () => {
+        clearTimer();
+        hideTimer = setTimeout(() => {
+          if (!pinnedNode) hide();
+        }, 140);
+      };
+      grid.addEventListener("mouseover", (e) => {
+        const node = e.target.closest(".chart-node");
+        if (!node || node.contains(e.relatedTarget)) return;
+        show(node);
+      });
+      grid.addEventListener("mouseout", (e) => {
+        const node = e.target.closest(".chart-node");
+        if (!node || node.contains(e.relatedTarget)) return;
+        if (pinnedNode === node) return;
+        scheduleHide();
+      });
+      grid.addEventListener("click", (e) => {
+        const node = e.target.closest(".chart-node");
+        if (!node) return;
+        e.preventDefault();
+        if (pinnedNode === node) { hide(); return; }
+        show(node);
+        pinnedNode = node;
+      });
+      grid.addEventListener("focusin", (e) => {
+        const node = e.target.closest(".chart-node");
+        if (node) show(node);
+      });
+      grid.addEventListener("focusout", (e) => {
+        const node = e.target.closest(".chart-node");
+        if (node && pinnedNode !== node) scheduleHide();
+      });
+      grid.addEventListener("keydown", (e) => {
+        const node = e.target.closest(".chart-node");
+        if (!node || (e.key !== "Enter" && e.key !== " ")) return;
+        e.preventDefault();
+        if (pinnedNode === node) hide();
+        else { show(node); pinnedNode = node; }
+      });
+      pop.addEventListener("mouseenter", clearTimer);
+      pop.addEventListener("mouseleave", () => {
+        if (pinnedNode !== activeNode) scheduleHide();
+      });
+      document.addEventListener("click", (e) => {
+        if (!pop.hidden && !pop.contains(e.target) && !e.target.closest(".chart-node")) hide();
+      });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+      window.addEventListener("resize", () => { if (activeNode && !pop.hidden) place(activeNode); });
+      window.addEventListener("scroll", () => { if (!pop.hidden) hide(); }, true);
     }
 
     // 数据统计卡片：从文章数据与本机访问记录自动计算
