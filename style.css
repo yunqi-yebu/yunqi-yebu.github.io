@@ -724,8 +724,10 @@ html, body { overflow-x: hidden; }
   color: var(--ink-soft); text-align: justify;
 }
 .stmt-item p strong { color: var(--ink); font-weight: 600; }
-.stmt-contact { margin: 18px 0 0; font-size: 12.5px; color: var(--ink-faint); }
-.stmt-contact a { border-bottom: 1px solid var(--accent-soft); }
+.stmt-contact { margin: 18px 0 0; font-size: 12.5px; line-height: 1.9; color: var(--ink-faint); }
+.stmt-contact p { margin: 0; }
+.stmt-contact p + p { margin-top: 3px; }
+.stmt-contact a { border-bottom: 1px solid var(--accent-soft); overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
   .chart-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
