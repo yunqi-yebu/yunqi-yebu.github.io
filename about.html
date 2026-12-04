@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>关于我 · 云栖野步</title>
-  <link rel="stylesheet" href="style.css?v=20261203a" />
+  <link rel="stylesheet" href="style.css?v=20261204a" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="config.js?v=20261203a"></script>
-  <script src="cloud.js?v=20261203a"></script>
+  <script src="config.js?v=20261204a"></script>
+  <script src="cloud.js?v=20261204a"></script>
 </head>
 <body>
   <div class="layout">
@@ -45,22 +45,40 @@
           </div>
 
           <div class="about-stats" id="about-stats"></div>
-          <div class="about-sep" aria-hidden="true">· · · ·</div>
 
-          <section class="about-rules" id="about-rules" style="display:none">
-            <ol id="about-rules-list"></ol>
+          <!-- 声明与许可：仿模板结构（摘要行 → 短横线 → 波浪 → 编号说明 → 完整条款） -->
+          <section class="stmt" id="about-stmt">
+            <p class="stmt-lede">
+              <a class="stmt-link" data-clause="privacy" title="点击或悬停查看完整内容">隐私版权声明<sup>1</sup></a>，
+              <a class="stmt-link" data-clause="license" title="点击或悬停查看完整内容">许可协议<sup>2</sup></a>，
+              <a class="stmt-jump" data-goto="stmt-2">评论区规则<sup>3</sup></a>，
+              <a class="stmt-jump" data-goto="stmt-3">内容声明<sup>4</sup></a>，
+              「<a class="stmt-jump" href="index.html">RSS订阅</a>」。
+            </p>
+            <div class="stmt-rule-short"></div>
+            <div class="stmt-tilde" aria-hidden="true">~ ~ ~ ~</div>
+            <ol class="stmt-rules" id="stmt-rules"></ol>
+
+            <div class="stmt-clauses" id="stmt-clauses" style="display:none">
+              <details class="stmt-clause" id="stmt-privacy">
+                <summary><span class="sum-title">隐私版权声明</span><span class="sum-hint">点击展开 / 悬停预览</span></summary>
+                <div class="clause-body"></div>
+              </details>
+              <details class="stmt-clause" id="stmt-license">
+                <summary><span class="sum-title">许可协议</span><span class="sum-hint">点击展开 / 悬停预览</span></summary>
+                <div class="clause-body"></div>
+              </details>
+            </div>
+            <p class="stmt-note">带下划线的词条可点击展开下方条款，或将鼠标悬停于其上预览完整内容；键盘可用 Tab 聚焦后按 Enter 展开。</p>
           </section>
-
-          <details class="license-note" id="license-note" style="display:none">
-            <summary id="license-note-title"></summary>
-            <div class="license-note-body" id="license-note-body"></div>
-          </details>
         </article>
       </div>
 
       <footer class="site-footer" data-site-footer>© 云栖野步 · 由 Gitee 免费托管</footer>
     </main>
   </div>
+
+  <div id="stmt-popover" class="stmt-popover" aria-hidden="true"></div>
 
   <script>
     // 关于我：内容来自站点设置（后台可编辑），Markdown 渲染，支持图片
@@ -85,36 +103,53 @@
         : "<p>" + raw.replace(/</g, "&lt;").replace(/\n/g, "<br>") + "</p>";
       bodyEl.innerHTML = window.protectImageHtml(html);
       if (window.markImageParagraphs) window.markImageParagraphs(bodyEl);
+
       // 通用转义：站点设置内容一律按纯文本渲染，避免 HTML 注入
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
       }[c]));
-      // 站点说明列表：来自站点设置（后台「站点设置 → 关于我」可编辑），空则整栏隐藏
-      const rulesSec = document.getElementById("about-rules");
-      const rulesList = document.getElementById("about-rules-list");
+
+      // 编号说明：来自站点设置；文中「隐私版权声明」「许可协议」自动包装成条款链接
+      const linkWords = [["隐私版权声明", "privacy"], ["许可协议", "license"]];
+      const linkify = (s) => {
+        let out = esc(s);
+        linkWords.forEach(([word, key]) => {
+          out = out.replace(word, `<a class="stmt-link" data-clause="${key}" title="点击或悬停查看完整内容">${word}</a>`);
+        });
+        return out;
+      };
       const rules = Array.isArray(about.rules) ? about.rules.filter(Boolean) : [];
-      if (rules.length) {
-        rulesList.innerHTML = rules.map((r) => `<li>${esc(r)}</li>`).join("");
-        rulesSec.style.display = "block";
-      } else {
-        rulesSec.style.display = "none";
-        document.querySelector(".about-sep").style.display = "none";
-      }
-      // 许可协议说明：规则区下方的折叠块；正文留空则整块隐藏，空行分段、段内换行转 <br>
-      const noteSec = document.getElementById("license-note");
-      const note = about.licenseNote;
-      const noteTitle = String((note && typeof note === "object" ? note.title : "") || "").trim();
-      const noteText = String(typeof note === "string" ? note : ((note && note.content) || "")).trim();
-      if (noteText) {
-        document.getElementById("license-note-title").textContent = noteTitle || "许可说明";
-        document.getElementById("license-note-body").innerHTML = noteText
-          .split(/\n\s*\n/)
-          .map((para) => `<p>${esc(para.trim()).replace(/\n/g, "<br>")}</p>`)
-          .join("");
-        noteSec.style.display = "block";
-      } else {
-        noteSec.style.display = "none";
-      }
+      document.getElementById("stmt-rules").innerHTML = rules.map((r, i) => {
+        const key = i === 0 ? "privacy" : (i === 3 ? "license" : "");
+        const attr = key ? ` data-clause="${key}"` : "";
+        return `<li id="stmt-${i + 1}">${linkify(r)}<span class="stmt-arrow"${attr}>↪</span></li>`;
+      }).join("");
+      document.getElementById("about-stmt").style.display = rules.length ? "block" : "none";
+
+      // 完整条款：空行分段；以「一、」开头的段落渲染为小标题，正文留空则该条款隐藏
+      const clauseBodyHtml = (rawText) => String(rawText || "").trim()
+        .split(/\n\s*\n/)
+        .map((block) => {
+          const lines = block.trim().split("\n").map((l) => l.trim()).filter(Boolean);
+          if (!lines.length) return "";
+          if (/^[一二三四五六七八九十]+、/.test(lines[0])) {
+            return `<h4>${esc(lines[0])}</h4><p>${lines.slice(1).map(esc).join("<br>")}</p>`;
+          }
+          return `<p class="lead">${lines.map(esc).join("<br>")}</p>`;
+        }).join("");
+      const clauses = about.clauses || {};
+      let clauseCount = 0;
+      ["privacy", "license"].forEach((key) => {
+        const box = document.getElementById("stmt-" + key);
+        const c = clauses[key];
+        const body = String((c && c.body) || "").trim();
+        if (!body) { box.style.display = "none"; return; }
+        if (c && c.title) box.querySelector(".sum-title").textContent = String(c.title).trim();
+        box.querySelector(".clause-body").innerHTML = clauseBodyHtml(body);
+        box.style.display = "";
+        clauseCount++;
+      });
+      document.getElementById("stmt-clauses").style.display = clauseCount ? "block" : "none";
       await renderStats();
     }
 
@@ -155,6 +190,93 @@
         `<div class="st-card"><div class="st-num">${c[0]}</div><div class="st-lab">${c[1]}</div></div>`
       ).join("");
     }
+
+    // 声明与许可：悬停浮层预览 + 点击展开定位（事件委托，兼容动态渲染的链接）
+    (function () {
+      const pop = document.getElementById("stmt-popover");
+      let hideTimer = null;
+      const closest = (e, sel) => (e.target && e.target.closest) ? e.target.closest(sel) : null;
+      const clauseHtml = (key) => {
+        const d = document.getElementById("stmt-" + key);
+        if (!d) return "";
+        return `<div class="pop-title">${d.querySelector(".sum-title").textContent}</div>` +
+               `<div class="clause-body">${d.querySelector(".clause-body").innerHTML}</div>` +
+               `<div class="pop-foot">点击词条可展开下方条款并定位阅读 · Esc 关闭预览</div>`;
+      };
+      const showPop = (link, key) => {
+        const html = clauseHtml(key);
+        if (!html) return;
+        clearTimeout(hideTimer);
+        pop.innerHTML = html;
+        pop.style.display = "block";
+        pop.setAttribute("aria-hidden", "false");
+        const w = Math.min(560, window.innerWidth - 32);
+        pop.style.width = w + "px";
+        pop.style.maxHeight = Math.round(window.innerHeight * 0.62) + "px";
+        const r = link.getBoundingClientRect();
+        const left = Math.min(Math.max(12, r.left), window.innerWidth - w - 12);
+        let top = r.bottom + 10;
+        const h = Math.min(pop.scrollHeight, window.innerHeight * 0.62);
+        if (top + h > window.innerHeight - 12) top = Math.max(12, r.top - h - 10);
+        pop.style.left = left + "px";
+        pop.style.top = top + "px";
+      };
+      const hidePop = () => {
+        hideTimer = setTimeout(() => {
+          pop.style.display = "none";
+          pop.setAttribute("aria-hidden", "true");
+        }, 200);
+      };
+      document.addEventListener("mouseover", (e) => {
+        const l = closest(e, "[data-clause]");
+        if (!l || l.contains(e.relatedTarget)) return;
+        showPop(l, l.getAttribute("data-clause"));
+      });
+      document.addEventListener("mouseout", (e) => {
+        const l = closest(e, "[data-clause]");
+        if (!l || l.contains(e.relatedTarget)) return;
+        hidePop();
+      });
+      document.addEventListener("focusin", (e) => {
+        const l = closest(e, "[data-clause]");
+        if (l) showPop(l, l.getAttribute("data-clause"));
+      });
+      document.addEventListener("focusout", (e) => {
+        if (closest(e, "[data-clause]")) hidePop();
+      });
+      document.addEventListener("click", (e) => {
+        const l = closest(e, "[data-clause]");
+        if (l) {
+          e.preventDefault();
+          clearTimeout(hideTimer);
+          pop.style.display = "none";
+          pop.setAttribute("aria-hidden", "true");
+          const d = document.getElementById("stmt-" + l.getAttribute("data-clause"));
+          if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); }
+          return;
+        }
+        const j = closest(e, "[data-goto]");
+        if (j) {
+          e.preventDefault();
+          const li = document.getElementById(j.getAttribute("data-goto"));
+          if (li) {
+            li.scrollIntoView({ behavior: "smooth", block: "center" });
+            li.classList.add("flash");
+            setTimeout(() => li.classList.remove("flash"), 900);
+          }
+        }
+      });
+      pop.addEventListener("mouseenter", () => clearTimeout(hideTimer));
+      pop.addEventListener("mouseleave", hidePop);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          clearTimeout(hideTimer);
+          pop.style.display = "none";
+          pop.setAttribute("aria-hidden", "true");
+        }
+      });
+    })();
+
     renderAbout();
   </script>
 </body>
