@@ -21,14 +21,12 @@ function escapeHtml(s) {
 function makeExcerpt(md) {
   const text = (md || "")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/<video\b[\s\S]*?<\/video>/gi, "")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/[#>*_`~]/g, "")
     .replace(/\s+/g, " ")
     .trim();
   return text.slice(0, 100);
-}
-function parseTags(str) {
-  return [...new Set((str || "").split(/[,，\s]+/).map((t) => t.trim()).filter(Boolean))];
 }
 // 生成「作品分类」下拉选项：选项直接取自主页导航派生的分类列表（Cloud.getCategories）。
 // 栏目增、删、改、调序后自动随之更新，不再从文章数据或独立配置中维护。
@@ -43,6 +41,19 @@ function buildCategoryOptions(categories, current) {
   return (
     `<option value="" ${value ? "" : "selected"}>请选择作品分类</option>` +
     opts.map((c) => `<option value="${escapeHtml(c.value)}" ${value === c.value ? "selected" : ""}>${escapeHtml(c.label)}</option>`).join("")
+  );
+}
+
+// 标签下拉：选项来自现有随笔标签；历史多标签文章提供「保留原标签」，避免编辑时丢失数据
+function buildTagOptions(posts, currentTags) {
+  const current = Array.isArray(currentTags) ? currentTags.filter(Boolean) : [];
+  const values = [...new Set((posts || []).flatMap((p) => Array.isArray(p.tags) ? p.tags : []).filter(Boolean))];
+  current.forEach((t) => { if (!values.includes(t)) values.push(t); });
+  const keep = current.length > 1;
+  return (
+    '<option value="" ' + (keep ? "" : (current.length ? "" : "selected")) + '>请选择标签</option>' +
+    (keep ? '<option value="__existing__" selected>保留原标签：' + escapeHtml(current.join("、")) + '</option>' : "") +
+    values.map((t) => '<option value="' + escapeHtml(t) + '" ' + (!keep && current[0] === t ? "selected" : "") + '>' + escapeHtml(t) + '</option>').join("")
   );
 }
 
@@ -480,7 +491,6 @@ async function renderEditor(post) {
   const form = {
     title: post?.title || "",
     category: post?.category || "",
-    tags: (post?.tags || []).join(", "),
     cover_image: post?.cover_image || "",
     content: post?.content || "",
     status: post?.status || "draft",
@@ -489,6 +499,7 @@ async function renderEditor(post) {
 
   // 作品分类直接取自主页导航配置，编辑时按原分类键选中
   const categoryOptions = buildCategoryOptions(await loadSiteCategories().catch(() => []), form.category);
+  const tagOptions = buildTagOptions(state.posts, post?.tags || []);
 
   root.innerHTML = `
     <div class="admin-top">
@@ -506,8 +517,8 @@ async function renderEditor(post) {
         <select id="f-category">${categoryOptions}</select>
       </div>
       <div class="field">
-        <label>标签（逗号分隔）</label>
-        <input type="text" id="f-tags" value="${escapeHtml(form.tags)}" placeholder="如：旅行, 随笔" />
+        <label>标签</label>
+        <select id="f-tags">${tagOptions}</select>
       </div>
       <div class="field">
         <label>正文字号</label>
@@ -537,7 +548,7 @@ async function renderEditor(post) {
     </div>
 
     <div class="editor-toolbar">
-      <span class="tb-note">在下方正文区添加文字块 / 图片块，虚线框内可直接编辑，拖 ⠿ 调整顺序</span>
+      <span class="tb-note">在下方正文区添加文字块 / 图片块 / 视频块，虚线框内可直接编辑，拖 ⠿ 调整顺序</span>
       <div class="spacer"></div>
       <select id="f-status" class="btn btn-ghost btn-sm" style="padding:6px 10px">
         <option value="draft" ${form.status === "draft" ? "selected" : ""}>存为草稿</option>
@@ -548,7 +559,7 @@ async function renderEditor(post) {
 
     <div class="editor-grid">
       <div class="editor-pane">
-        <h3>正 文（块编辑：文字与图片自由穿插）</h3>
+        <h3>正 文（块编辑：文字、图片与视频自由穿插）</h3>
         <div class="blocks-editor" id="blocks-editor"></div>
       </div>
       <div class="preview-pane">
@@ -610,10 +621,11 @@ async function renderEditor(post) {
   }
   [fsEl, lhEl, indEl].forEach((el) => { el.onchange = applyTypoToPreview; });
 
-  // 挂载块编辑器（文字块/图片块，拖拽排序；保存时序列化回 Markdown）
+  // 挂载块编辑器（文字块/图片块/视频块，拖拽排序；保存时序列化回 Markdown）
   const blockEditor = BlockEditor.mount(document.getElementById("blocks-editor"), {
     markdown: form.content,
     upload: (blob) => Cloud.uploadImage(blob, TOKEN),
+    uploadVideo: (file) => Cloud.uploadVideo(file, TOKEN),
     token: TOKEN,
     onChange: () => {
       clearTimeout(previewTimer);
@@ -637,7 +649,7 @@ async function renderEditor(post) {
       content,
       cover_image: form.cover_image || null,
       category: catEl.value.trim() || "未分类",
-      tags: parseTags(tagsEl.value),
+      tags: tagsEl.value === "__existing__" ? (post?.tags || []).filter(Boolean) : (tagsEl.value ? [tagsEl.value] : []),
       status: statusEl.value,
       typography: {
         fontSize: Number(fsEl.value) || 17,
