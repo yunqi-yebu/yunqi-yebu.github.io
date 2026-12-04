@@ -1,6 +1,6 @@
 // ===== Gitee 数据层（浏览器端直接调用 Gitee 接口）=====
-// 文章以 JSON 文件形式存于仓库 data/posts.json；图片存于 data/images/。
-// 重要：公开读取无需令牌；写入（发布文章/上传图片）需要仓库的私人令牌（projects 权限）。
+// 文章以 JSON 文件形式存于仓库 data/posts.json；图片存于 data/images/，视频存于 data/videos/。
+// 重要：公开读取无需令牌；写入（发布文章/上传图片或视频）需要仓库的私人令牌（projects 权限）。
 
 function utf8ToB64(str) {
   return btoa(unescape(encodeURIComponent(str)));
@@ -161,6 +161,23 @@ async function uploadImage(file, token) {
   return `${window.RAW_BASE}/${path}`;
 }
 
+// 上传视频：不压缩、不设前端大小限制；实际容量由文件托管接口与浏览器内存决定
+async function uploadVideo(file, token) {
+  const rawName = file.name || "video.mp4";
+  const ext = (rawName.split(".").pop() || "mp4").toLowerCase();
+  const safeExt = ["mp4", "webm", "ogg", "ogv", "mov", "m4v"].includes(ext) ? ext : "mp4";
+  const fname = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
+  const path = `${window.SITE.videoDir || "data/videos"}/${fname}`;
+  const body = {
+    message: "上传视频 · 云栖野步",
+    content: await fileToBase64(file),
+    branch: window.SITE.branch,
+  };
+  const apiPath = `/repos/${window.SITE.owner}/${window.SITE.repo}/contents/${path}`;
+  await giteeFetch(apiPath, { method: "POST", token, body });
+  return `${window.RAW_BASE}/${path}`;
+}
+
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -174,10 +191,19 @@ function fileToBase64(file) {
 // Gitee raw 直链对外站 Referer 有防盗链：从 GitHub Pages 加载图片时会被替换成 favicon。
 // 解决方案：给 HTML 中所有 <img> 补 referrerpolicy="no-referrer"，浏览器请求时不带 Referer。
 function protectImageHtml(html) {
-  return (html || "").replace(/<img\b([^>]*)>/gi, (full, attrs) => {
-    if (/\breferrerpolicy\s*=/i.test(attrs)) return full; // 已有则跳过
-    return `<img${attrs} referrerpolicy="no-referrer">`;
-  });
+  return (html || "")
+    .replace(/<img\b([^>]*)>/gi, (full, attrs) => {
+      if (/\breferrerpolicy\s*=/i.test(attrs)) return full; // 已有则跳过
+      return `<img${attrs} referrerpolicy="no-referrer">`;
+    })
+    .replace(/<video\b([^>]*)>/gi, (full, attrs) => {
+      if (/\breferrerpolicy\s*=/i.test(attrs)) return full;
+      return `<video${attrs} referrerpolicy="no-referrer">`;
+    })
+    .replace(/<source\b([^>]*)>/gi, (full, attrs) => {
+      if (/\breferrerpolicy\s*=/i.test(attrs)) return full;
+      return `<source${attrs} referrerpolicy="no-referrer">`;
+    });
 }
 
 // ===== 段落规范化 =====
@@ -200,6 +226,7 @@ function normalizeParagraphs(md) {
     const nt = next.trim();
     if (!trimmed || !nt) continue;                 // 已有空行，保持原样
     if (/^!\[/.test(trimmed)) { out.push(""); continue; } // 图片独立成段
+    if (/^<video\b/i.test(trimmed) || /^<source\b/i.test(trimmed)) { out.push(""); continue; } // 视频独立成段
     if (isBlock(trimmed) && isBlock(nt)) continue;  // 列表/表格连续行不拆
     if (!isBlock(trimmed) && !isBlock(nt)) out.push(""); // 普通文字：一行一段
   }
@@ -214,6 +241,7 @@ window.Cloud = {
   loadForWrite,
   savePosts,
   uploadImage,
+  uploadVideo,
 };
 window.protectImageHtml = protectImageHtml;
 window.normalizeParagraphs = normalizeParagraphs;
