@@ -286,7 +286,7 @@ async function renderSiteSettings() {
 
   const nav = (site.nav || []).map((x) => ({ label: x.label || "", href: x.href || "" }));
   const subNav = (site.subNav || []).map((x) => ({ label: x.label || "", href: x.href || "" }));
-  const licenseNote = site.about.licenseNote || {};
+  const clauses = site.about.clauses || {};
 
   root.innerHTML = `
     <div class="admin-top">
@@ -340,16 +340,16 @@ async function renderSiteSettings() {
           <textarea id="a-content" class="set-textarea">${escapeHtml(site.about.content || "")}</textarea>
         </div>
         <div class="field full">
-          <label>站点说明（关于我页面底部的列表，每行一条，留空则整栏隐藏）</label>
+          <label>站点说明（4 条，每行一条；文中「隐私版权声明」「许可协议」自动成为可点击／悬停的条款链接）</label>
           <textarea id="a-rules" class="set-textarea" style="min-height:130px">${escapeHtml((site.about.rules || []).join("\n"))}</textarea>
         </div>
         <div class="field full">
-          <label>许可说明标题（显示在说明列表下方的折叠栏）</label>
-          <input type="text" id="a-license-title" maxlength="60" value="${escapeHtml(licenseNote.title || "")}" placeholder="如：关于「CC BY-NC-ND 4.0」" />
+          <label>隐私版权声明 · 完整条款（空行分段；以「一、」开头的段落显示为小标题，留空则该条款不显示）</label>
+          <textarea id="a-clause-privacy" class="set-textarea" style="min-height:170px">${escapeHtml((clauses.privacy || {}).body || "")}</textarea>
         </div>
         <div class="field full">
-          <label>许可说明正文（空行分段，留空则折叠栏不显示）</label>
-          <textarea id="a-license-content" class="set-textarea" style="min-height:150px">${escapeHtml(licenseNote.content || "")}</textarea>
+          <label>许可协议 · 完整条款（同上格式，留空则该条款不显示）</label>
+          <textarea id="a-clause-license" class="set-textarea" style="min-height:170px">${escapeHtml((clauses.license || {}).body || "")}</textarea>
         </div>
       </section>
 
@@ -453,9 +453,9 @@ async function renderSiteSettings() {
         note: document.getElementById("a-note").value,
         content: document.getElementById("a-content").value,
         rules: document.getElementById("a-rules").value.split("\n").map((t) => t.trim()).filter(Boolean),
-        licenseNote: {
-          title: document.getElementById("a-license-title").value.trim(),
-          content: document.getElementById("a-license-content").value.trim(),
+        clauses: {
+          privacy: { title: "隐私版权声明", body: document.getElementById("a-clause-privacy").value.trim() },
+          license: { title: "许可协议", body: document.getElementById("a-clause-license").value.trim() },
         },
       },
     };
