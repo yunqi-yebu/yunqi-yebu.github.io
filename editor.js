@@ -1,7 +1,7 @@
 // ===== 后台编辑模块：美篇式块编辑器 + 图片在线编辑器（裁剪/旋转/缩放/多图合并） =====
-// BlockEditor：正文由"文字块/图片块"组成，可拖拽排序，保存时序列化回 Markdown 存入仓库。
+// BlockEditor：正文由"文字块/图片块/视频块"组成，可拖拽排序，保存时序列化回 Markdown 存入仓库。
 // ImageEditor：Canvas 编辑弹窗，支持裁剪、旋转、缩放、多图合并，全程即时预览。
-// 与 admin.js 的衔接：admin.js 提供 upload(blob)（上传 Gitee 返回 URL）与 onChange（刷新预览）。
+// 与 admin.js 的衔接：admin.js 提供 upload(blob)/uploadVideo(file)（上传 Gitee 返回 URL）与 onChange（刷新预览）。
 
 // ---------------- Markdown <-> 块 ----------------
 function mdToBlocks(md) {
@@ -13,18 +13,29 @@ function mdToBlocks(md) {
   };
   for (const line of lines) {
     const m = line.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+    const v = line.trim().match(/^<video\b[^>]*\bsrc="([^"]+)"[^>]*>\s*<\/video>$/i);
     if (m) { flush(); blocks.push({ type: "image", url: m[2], alt: m[1] || "" }); }
+    else if (v) {
+      flush();
+      const title = (line.trim().match(/\btitle="([^"]*)"/i) || [])[1] || "";
+      blocks.push({ type: "video", url: v[1], alt: title });
+    }
     else if (line.trim() === "") flush();
     else buf.push(line);
   }
   flush();
   return blocks.length ? blocks : [{ type: "text", text: "" }];
 }
+function escapeAttr(s) {
+  return String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 function blocksToMd(blocks) {
   return (blocks || [])
     .map((b) => b.type === "image"
       ? "\n![" + String(b.alt || "").replace(/[\[\]]/g, "") + "](" + b.url + ")\n"
-      : String(b.text || "").trim())
+      : b.type === "video"
+        ? '\n<video controls preload="metadata" playsinline src="' + escapeAttr(b.url) + '" title="' + escapeAttr(b.alt) + '"></video>\n'
+        : String(b.text || "").trim())
     .join("\n\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
@@ -42,7 +53,7 @@ const BlockEditor = (() => {
     render();
     return {
       getMarkdown: () => blocksToMd(blocks),
-      isEmpty: () => !blocks.some((b) => (b.type === "text" && String(b.text).trim()) || b.type === "image"),
+      isEmpty: () => !blocks.some((b) => (b.type === "text" && String(b.text).trim()) || b.type === "image" || b.type === "video"),
     };
   }
   function changed() { if (opts.onChange) opts.onChange(); }
@@ -64,6 +75,7 @@ const BlockEditor = (() => {
     bar.innerHTML = '<span class="blk-addline"></span>' +
       '<button type="button" class="blk-add-btn" data-add="text" data-at="' + at + '">＋ 文字</button>' +
       '<button type="button" class="blk-add-btn" data-add="image" data-at="' + at + '">＋ 图片</button>' +
+      '<button type="button" class="blk-add-btn" data-add="video" data-at="' + at + '">＋ 视频</button>' +
       '<span class="blk-addline"></span>';
     bar.querySelectorAll(".blk-add-btn").forEach((btn) => {
       btn.onclick = () => {
@@ -74,6 +86,31 @@ const BlockEditor = (() => {
           const tas = host.querySelectorAll("textarea.blk-text");
           const target = tas[Math.min(idx, tas.length - 1)];
           if (target) { target.focus(); autosize(target); }
+        } else if (btn.dataset.add === "video") {
+          const input = document.createElement("input");
+          input.type = "file";
+          input.accept = "video/*";
+          input.style.display = "none";
+          document.body.appendChild(input);
+          input.onchange = async () => {
+            const file = input.files && input.files[0];
+            if (!file) { input.remove(); return; }
+            btn.disabled = true;
+            btn.textContent = "视频上传中…";
+            try {
+              if (!opts.uploadVideo) throw new Error("当前上传通道不可用");
+              const url = await opts.uploadVideo(file); // 不压缩、不限制文件大小
+              blocks.splice(idx, 0, { type: "video", url, alt: file.name.replace(/\.[^.]+$/, "") });
+              render();
+            } catch (err) {
+              alert("视频上传失败：" + (err.message || err));
+              btn.disabled = false;
+              btn.textContent = "＋ 视频";
+            } finally {
+              input.remove();
+            }
+          };
+          input.click();
         } else {
           ImageEditor.pickFiles({ upload: opts.upload, token: opts.token })
             .then((items) => {
@@ -133,11 +170,11 @@ const BlockEditor = (() => {
       ta.addEventListener("input", sync);
       setTimeout(() => autosize(ta), 0);
       body.appendChild(ta);
-    } else {
+    } else if (b.type === "image") {
       body.innerHTML =
-        '<div class="blk-img-wrap"><img src="' + b.url + '" alt="" referrerpolicy="no-referrer" /></div>' +
+        '<div class="blk-img-wrap"><img src="' + escapeAttr(b.url) + '" alt="" referrerpolicy="no-referrer" /></div>' +
         '<div class="blk-img-ops">' +
-        '<input type="text" class="blk-alt" placeholder="图片说明（可选）" value="' + String(b.alt || "").replace(/"/g, "&quot;") + '" />' +
+        '<input type="text" class="blk-alt" placeholder="图片说明（可选）" value="' + escapeAttr(b.alt) + '" />' +
         '<button type="button" class="blk-btn" data-edit="1">✎ 编辑图片</button>' +
         '<button type="button" class="blk-btn" data-replace="1">⇄ 替换</button>' +
         "</div>";
@@ -153,6 +190,31 @@ const BlockEditor = (() => {
         ImageEditor.pickFiles({ upload: opts.upload, token: opts.token }).then((items) => {
           if (items && items[0]) { b.url = items[0].url; b.alt = items[0].alt || b.alt; render(); }
         }).catch(() => {});
+      };
+    } else if (b.type === "video") {
+      body.innerHTML =
+        '<div class="blk-video-wrap"><video controls preload="metadata" playsinline src="' + escapeAttr(b.url) + '" referrerpolicy="no-referrer"></video></div>' +
+        '<div class="blk-img-ops">' +
+        '<input type="text" class="blk-alt" placeholder="视频说明（可选）" value="' + escapeAttr(b.alt) + '" />' +
+        '<button type="button" class="blk-btn" data-replace="1">⇄ 替换视频</button>' +
+        "</div>";
+      body.querySelector(".blk-alt").addEventListener("input", (e) => { b.alt = e.target.value; changed(); });
+      body.querySelector('[data-replace]').onclick = () => {
+        const input = document.createElement("input");
+        input.type = "file"; input.accept = "video/*"; input.style.display = "none";
+        document.body.appendChild(input);
+        input.onchange = async () => {
+          const file = input.files && input.files[0];
+          if (!file) { input.remove(); return; }
+          try {
+            if (!opts.uploadVideo) throw new Error("当前上传通道不可用");
+            b.url = await opts.uploadVideo(file);
+            b.alt = file.name.replace(/\.[^.]+$/, "");
+            render();
+          } catch (err) { alert("视频上传失败：" + (err.message || err)); }
+          finally { input.remove(); }
+        };
+        input.click();
       };
     }
 
