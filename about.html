@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>关于我 · 云栖野步</title>
-  <link rel="stylesheet" href="style.css?v=20261204d" />
+  <link rel="stylesheet" href="style.css?v=20261204e" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="config.js?v=20261204d"></script>
-  <script src="cloud.js?v=20261204d"></script>
+  <script src="config.js?v=20261204e"></script>
+  <script src="cloud.js?v=20261204e"></script>
 </head>
 <body>
   <div class="layout">
@@ -46,7 +46,7 @@
 
           <div class="about-stats" id="about-stats"></div>
 
-          <!-- 统一内容声明：引导语 → 可视化条款图 → 六条声明正文，与上文自然承接 -->
+          <!-- 统一内容声明：默认仅展示六块条款卡片，完整正文由卡片浮层按需读取 -->
           <section class="stmt" id="about-stmt">
             <h2 class="stmt-title" id="stmt-title"></h2>
             <p class="stmt-lead" id="stmt-lead"></p>
@@ -72,7 +72,7 @@
               </div>
             </figure>
 
-            <div class="stmt-body" id="stmt-body"></div>
+            <div class="stmt-body" id="stmt-body" hidden></div>
             <p class="stmt-contact">侵权通知与争议联系：<a href="mailto:157347353@qq.com">157347353@qq.com</a></p>
           </section>
         </article>
@@ -149,7 +149,7 @@
 
         const chartItems = sections.filter((s) => s.name);
         document.getElementById("chart-grid").innerHTML = chartItems.map((s, i) => `
-          <div class="chart-node chart-node--${KINDS[i] || "duty"}" data-stmt-index="${i}" tabindex="0" role="button" aria-haspopup="dialog" aria-controls="chart-preview" aria-expanded="false" title="悬停或点击查看完整条款">
+          <div class="chart-node chart-node--${KINDS[i] || "duty"} chart-node--tone-${i + 1}" data-stmt-index="${i}" data-tone="${i + 1}" tabindex="0" role="button" aria-haspopup="dialog" aria-controls="chart-preview" aria-expanded="false" title="悬停或点击查看完整条款">
             <span class="chart-no">${esc(s.no)}</span>
             <span class="chart-ico">${ICONS[i % ICONS.length]}</span>
             <span class="chart-name">${esc(s.name)}</span>
@@ -211,6 +211,7 @@
           : (node.querySelector(".chart-name").textContent || "完整条款");
         const body = item.querySelector("p");
         document.getElementById("chart-preview-body").innerHTML = body ? body.innerHTML : item.innerHTML;
+        pop.className = "chart-preview chart-preview--tone-" + (node.dataset.tone || "1");
         pop.hidden = false;
         setExpanded(node, true);
         place(node);
@@ -264,7 +265,9 @@
       });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
       window.addEventListener("resize", () => { if (activeNode && !pop.hidden) place(activeNode); });
-      window.addEventListener("scroll", () => { if (!pop.hidden) hide(); }, true);
+      window.addEventListener("scroll", (e) => {
+        if (!pop.hidden && !pop.contains(e.target)) hide();
+      }, true);
     }
 
     // 数据统计卡片：从文章数据与本机访问记录自动计算
