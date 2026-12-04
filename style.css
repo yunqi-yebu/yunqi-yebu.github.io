@@ -582,62 +582,107 @@ html, body { overflow-x: hidden; }
   color: var(--accent); letter-spacing: 0.03em; line-height: 1.2;
 }
 .st-lab { font-size: 12px; color: var(--ink-faint); margin-top: 7px; letter-spacing: 0.06em; }
-.about-sep {
-  text-align: center; color: var(--ink-faint); font-size: 12px;
-  letter-spacing: 0.5em; margin: 22px 0 26px;
-}
-.about-rules {
-  background: #fff; border: 1px solid var(--line); border-radius: 8px;
-  padding: 20px 24px;
-}
-.about-rules ol { margin: 0; padding-left: 22px; }
-.about-rules li {
-  font-size: 13.5px; line-height: 2.1; color: var(--ink-soft);
-}
-.about-rules li::marker { color: var(--accent-soft); font-family: var(--serif); }
 @media (max-width: 760px) {
   .about-stats { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 26px; }
   .st-card { padding: 14px 6px 12px; }
   .st-num { font-size: 18px; }
-  .about-rules { padding: 16px 16px; }
-  .about-rules li { font-size: 13px; line-height: 1.95; }
 }
 
-/* ---------- 关于我：许可协议说明（可折叠） ----------
-   与规则列表同一套卡片语言，默认收起；标题与正文来自站点设置。 */
-.license-note {
-  margin-top: 16px; background: #fff;
-  border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+/* ---------- 关于我：声明与许可（模板化说明区） ----------
+   层级：带脚注上标的摘要行 → 短横线 → 波浪分隔 → 编号说明 → 完整条款。
+   摘要行与列表中的「隐私版权声明」「许可协议」为可点击／悬停的条款链接。 */
+.stmt { margin-top: 34px; }
+.stmt-lede {
+  margin: 0; font-size: 14.5px; line-height: 2.2;
+  letter-spacing: 0.04em; color: var(--ink-soft);
 }
-.license-note > summary {
-  display: flex; align-items: center; gap: 10px; cursor: pointer;
-  list-style: none; padding: 14px 22px;
-  font-family: var(--serif); font-size: 14px; font-weight: 600;
-  letter-spacing: 0.06em; color: var(--ink-soft);
-  transition: color .18s ease, background .18s ease;
+.stmt-lede sup {
+  font-family: var(--sans); font-size: 10px;
+  color: var(--accent); margin-left: 2px;
 }
-.license-note > summary::-webkit-details-marker { display: none; }
-.license-note > summary::before {
-  content: "?"; flex: none; width: 20px; height: 20px; line-height: 19px;
-  text-align: center; border-radius: 50%;
-  border: 1px solid var(--accent-soft);
-  font-family: var(--sans); font-size: 12px; font-weight: 400; color: var(--accent);
+.stmt-link, .stmt-jump {
+  color: var(--accent); text-decoration: none; cursor: pointer;
+  border-bottom: 1px solid var(--accent-soft); padding-bottom: 1px;
+  transition: color .18s ease, border-color .18s ease;
 }
-.license-note > summary::after {
-  content: "＋"; margin-left: auto; flex: none;
-  font-family: var(--sans); font-size: 14px; font-weight: 400; color: var(--ink-faint);
+.stmt-link:hover, .stmt-jump:hover,
+.stmt-link:focus-visible, .stmt-jump:focus-visible {
+  color: var(--ink); border-bottom-color: var(--accent); outline: none;
 }
-.license-note[open] > summary::after { content: "−"; }
-.license-note > summary:hover { background: var(--paper); color: var(--accent); }
-.license-note > summary:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: -2px; }
-.license-note-body { padding: 4px 22px 20px; border-top: 1px solid var(--line); }
-.license-note-body p {
-  margin: 14px 0 0; font-size: 13.5px; line-height: 2.05; color: var(--ink-soft);
+.stmt-rule-short { width: 96px; height: 1px; background: var(--line); margin: 26px 0 0; }
+.stmt-tilde {
+  text-align: right; color: var(--ink-faint); font-size: 12px;
+  letter-spacing: 0.6em; margin: 30px 0 34px; user-select: none;
+}
+.stmt-rules { margin: 0; padding-left: 26px; }
+.stmt-rules li {
+  font-size: 14px; line-height: 2.1; color: var(--ink-soft);
+  padding-left: 8px; margin-bottom: 14px;
+}
+.stmt-rules li::marker { color: var(--accent-soft); font-family: var(--serif); }
+.stmt-rules li.flash { background: rgba(185, 164, 126, .14); transition: background .8s ease; }
+.stmt-arrow { color: var(--ink-faint); font-size: 13px; margin-left: 6px; }
+.stmt-arrow[data-clause] { cursor: pointer; }
+.stmt-arrow[data-clause]:hover { color: var(--accent); }
+
+.stmt-clauses { margin-top: 44px; border-top: 1px solid var(--line); padding-top: 8px; }
+.stmt-clause { padding: 18px 0 6px; border-bottom: 1px solid var(--line); }
+.stmt-clause:last-child { border-bottom: none; }
+.stmt-clause > summary {
+  display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer;
+  font-family: var(--serif); font-size: 15px; letter-spacing: 0.08em; color: var(--ink-soft);
+}
+.stmt-clause > summary::-webkit-details-marker { display: none; }
+.stmt-clause > summary::before {
+  content: "＋"; flex: none; font-family: var(--sans);
+  font-size: 13px; color: var(--accent);
+}
+.stmt-clause[open] > summary::before { content: "−"; }
+.stmt-clause > summary:hover { color: var(--accent); }
+.stmt-clause > summary:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 4px; }
+.sum-hint {
+  font-family: var(--sans); font-size: 11.5px;
+  letter-spacing: 0; color: var(--ink-faint);
+}
+.stmt-clause .clause-body {
+  padding: 16px 0 6px 24px; font-size: 13.5px;
+  line-height: 2.05; color: var(--ink-soft);
+}
+.clause-body p { margin: 0 0 14px; }
+.clause-body .lead { color: var(--ink-faint); margin-bottom: 18px; }
+.clause-body h4 {
+  margin: 0 0 4px; font-size: 13.5px; font-weight: 600;
+  color: var(--ink); letter-spacing: 0.04em;
+}
+.stmt-note {
+  margin-top: 30px; font-family: var(--sans);
+  font-size: 11.5px; color: var(--ink-faint); line-height: 1.9;
+}
+
+/* 悬停浮层：完整条款，可滚动 */
+.stmt-popover {
+  position: fixed; display: none; z-index: 60; padding: 20px 24px;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 14px 40px rgba(58, 53, 46, .16);
+  overflow: auto; font-size: 13px; line-height: 1.95; color: var(--ink-soft);
+}
+.stmt-popover .pop-title {
+  font-family: var(--serif); font-size: 15px; letter-spacing: 0.08em;
+  color: var(--ink); border-bottom: 1px solid var(--line);
+  padding-bottom: 10px; margin-bottom: 14px;
+}
+.stmt-popover .clause-body { padding: 0; font-size: 12.8px; line-height: 1.95; }
+.stmt-popover .clause-body .lead { margin-bottom: 12px; }
+.stmt-popover .clause-body p { margin: 0 0 10px; }
+.stmt-popover .pop-foot {
+  font-family: var(--sans); font-size: 11px; color: var(--ink-faint);
+  border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px;
 }
 @media (max-width: 760px) {
-  .license-note > summary { padding: 13px 16px; }
-  .license-note-body { padding: 2px 16px 16px; }
-  .license-note-body p { font-size: 13px; line-height: 1.95; }
+  .stmt-rules { padding-left: 22px; }
+  .stmt-rules li { font-size: 13.5px; line-height: 1.95; }
+  .stmt-clause .clause-body { padding-left: 12px; font-size: 13px; }
+  .stmt-popover { left: 12px !important; right: 12px; width: auto !important; }
 }
 
 /* ---------- 首页字体与字号（后台「站点设置」可改） ----------
