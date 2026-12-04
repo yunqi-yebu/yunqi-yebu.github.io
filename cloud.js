@@ -291,23 +291,46 @@ const DEFAULT_SITE = {
     note: "",
     content: "这里写一段关于你的介绍……\n\n可以介绍你的兴趣、写作方向，或者任何想对读者说的话。",
     rules: [
-      "浏览本站无需注册登录；发表评论同样免登录，但须经博主人工确认后才会展示。",
-      "评论区内欢迎真诚交流，谢绝广告、引战及任何违法违规内容，违者一律移除。",
-      "站内文字与图片均为本人原创记录，如需引用或转载，请事先告知并注明来源。",
-      "全站内容遵循知识共享「署名—非商业性使用—禁止演绎 4.0」许可协议（CC BY-NC-ND 4.0）。",
+      "访问网址「云栖野步」前，需了解本站的隐私与版权约定，详情请点击查看隐私版权声明。",
+      "评论区不允许发布广告及非法网址地址评论；评论实行人工审核机制，只有通过审核的评论才会予以显示。",
+      "图片均为本人原创拍摄，未经授权禁止商用；文字为个人学习创作。如有冒犯或侵权，请联系删除。",
+      "所有内容严格遵循知识共享 署名 - 非商业性使用 - 禁止演绎 4.0 国际（CC BY-NC-ND 4.0）许可协议。",
     ],
-    // 许可协议说明：关于我页规则区下方的可折叠说明块，后台「站点设置 → 关于我」可编辑
-    licenseNote: {
-      title: "关于「CC BY-NC-ND 4.0」",
-      content: [
-        "上方声明中的 CC BY-NC-ND 4.0，是知识共享（Creative Commons）许可协议的版本标识，用来说明这里的文字与照片可以被怎样使用。拆开看：BY 是署名，转载时须保留作者与原文出处；NC 是非商业性使用，不得用于以盈利为目的的场景；ND 是禁止演绎，不能改写、摘编、翻译或重新拼接后再发布；4.0 指该协议的国际版本。",
-        "换句话说，你可以把整篇文章原样分享给朋友、转到自己的非商业页面，或用于公益性质的课堂与读书分享，只要写清「作者：云栖野步」并附上原文链接。以下情形不在许可范围内：商业公众号、付费课程、宣传物料等商业用途，以及任何摘录、改写、翻译或二次创作——如有需要，请通过页面上的邮箱与我联系。是否属于「商业目的」有时取决于具体使用情境，边界模糊时也欢迎来信确认。",
-        "协议不转移著作权，文章与照片仍归本人所有；文内若出现第三方素材，以其各自授权为准。另外，规则中提到的「事先告知」是礼貌性请求，并非本许可附加的前置条件。",
-      ].join("\n\n"),
+    // 声明与许可：关于我页模板化说明区的两份完整条款，后台「站点设置 → 关于我」可编辑
+    clauses: {
+      privacy: {
+        title: "隐私版权声明",
+        body: [
+          "访问「云栖野步」前，请先了解以下约定；继续使用本站，即视为已阅读并理解本声明。",
+          "一、隐私信息说明\n本站不要求注册登录，不收集姓名、电话、住址等身份信息。发表评论同样免登录，仅保存评论者主动填写的昵称与评论正文，用于展示与人工审核；不设置第三方统计、广告或用户画像脚本。托管平台按自身策略留存的访问日志，本站不另行读取或关联。",
+          "二、版权归属\n站内文字、图片及版面编排均为本人原创，著作权归本人所有。文中如有引用第三方素材，其权利归原权利人所有，并尽可能另行标注。",
+          "三、免责声明\n评论内容由发布者自行负责，不代表本站观点；本站为个人记录性质，所载内容仅供参考，不对因使用或无法使用本站内容所产生的任何直接或间接损失承担责任。外部链接的可用性与内容，概不由本站保证。",
+          "四、侵权处理与联系方式\n如认为本站内容冒犯您的权益或涉及侵权，请通过 157347353@qq.com 联系，注明具体链接与说明；核实后第一时间删除或更正。",
+        ].join("\n\n"),
+      },
+      license: {
+        title: "许可协议",
+        body: [
+          "除另有声明外，全站内容依知识共享 署名 - 非商业性使用 - 禁止演绎 4.0 国际（CC BY-NC-ND 4.0）许可协议提供。",
+          "一、授权范围\n允许以原样复制、分享、转载全文的方式作非商业性使用，可用于公益性质的课堂、读书分享与个人学习；须保留作者署名「云栖野步」、原文链接及本许可标识。",
+          "二、使用限制\n不得用于任何商业目的，含商业公众号、付费课程、宣传物料与有偿出版；不得修改、摘编、翻译、拼接或据以创作衍生作品；不得以任何方式暗示本人为您的使用行为背书。",
+          "三、权利保留\n本许可不转移著作权，亦不授予商标、肖像及第三方素材的相关权利；未明确授予的权利一律保留。是否属于「商业目的」以具体使用情境判断，边界模糊时请先来信确认。",
+          "四、超出范围的授权与联系方式\n商业使用、改编、翻译及转载合作等超出上述范围的情形，请先通过 157347353@qq.com 取得书面同意。",
+        ].join("\n\n"),
+      },
     },
   },
 };
 const SITE_CACHE_KEY = "yqyb_site_cache";
+
+// 声明与许可条款：兼容旧数据（纯字符串 / 缺字段），正文留空时前台对应条款隐藏
+function normalizeClause(raw, def) {
+  if (typeof raw === "string") return { title: def.title, body: raw.trim() };
+  if (raw && typeof raw === "object") {
+    return { title: String(raw.title || def.title).trim(), body: String(raw.body || "").trim() };
+  }
+  return { title: def.title, body: def.body };
+}
 
 function normalizeSite(raw) {
   const base = JSON.parse(JSON.stringify(DEFAULT_SITE));
@@ -328,13 +351,11 @@ function normalizeSite(raw) {
   s.about.rules = Array.isArray(rules)
     ? rules.map((r) => String(r).trim()).filter(Boolean)
     : DEFAULT_SITE.about.rules;
-  // 许可协议说明：兼容旧数据（纯字符串 / 缺字段），正文留空时前台整块隐藏
-  const ln = s.about.licenseNote;
-  const lnTitle = (ln && typeof ln === "object" && ln.title) || DEFAULT_SITE.about.licenseNote.title;
-  const lnContent = typeof ln === "string" ? ln : ((ln && ln.content) || "");
-  s.about.licenseNote = {
-    title: String(lnTitle).trim(),
-    content: String(lnContent).trim(),
+  // 声明与许可条款：缺字段回退默认，纯字符串旧格式按正文处理
+  const cl = s.about.clauses;
+  s.about.clauses = {
+    privacy: normalizeClause(cl && cl.privacy, DEFAULT_SITE.about.clauses.privacy),
+    license: normalizeClause(cl && cl.license, DEFAULT_SITE.about.clauses.license),
   };
   s.nav = s.nav.filter((it) => it && (it.label || it.href));
   s.subNav = s.subNav.filter((it) => it && (it.label || it.href));
