@@ -286,7 +286,7 @@ async function renderSiteSettings() {
 
   const nav = (site.nav || []).map((x) => ({ label: x.label || "", href: x.href || "" }));
   const subNav = (site.subNav || []).map((x) => ({ label: x.label || "", href: x.href || "" }));
-  const clauses = site.about.clauses || {};
+  const statement = site.about.statement || {};
 
   root.innerHTML = `
     <div class="admin-top">
@@ -340,16 +340,16 @@ async function renderSiteSettings() {
           <textarea id="a-content" class="set-textarea">${escapeHtml(site.about.content || "")}</textarea>
         </div>
         <div class="field full">
-          <label>站点说明（4 条，每行一条；文中「隐私版权声明」「许可协议」自动成为可点击／悬停的条款链接）</label>
-          <textarea id="a-rules" class="set-textarea" style="min-height:130px">${escapeHtml((site.about.rules || []).join("\n"))}</textarea>
+          <label>内容声明 · 标题</label>
+          <input type="text" id="a-stmt-title" maxlength="30" value="${escapeHtml(statement.title || "内容声明")}" />
         </div>
         <div class="field full">
-          <label>隐私版权声明 · 完整条款（空行分段；以「一、」开头的段落显示为小标题，留空则该条款不显示）</label>
-          <textarea id="a-clause-privacy" class="set-textarea" style="min-height:170px">${escapeHtml((clauses.privacy || {}).body || "")}</textarea>
+          <label>内容声明 · 引导语（承接上文的一句话，留空则不显示）</label>
+          <textarea id="a-stmt-lead" class="set-textarea" style="min-height:60px">${escapeHtml(statement.lead || "")}</textarea>
         </div>
         <div class="field full">
-          <label>许可协议 · 完整条款（同上格式，留空则该条款不显示）</label>
-          <textarea id="a-clause-license" class="set-textarea" style="min-height:170px">${escapeHtml((clauses.license || {}).body || "")}</textarea>
+          <label>内容声明 · 条款正文（空行分条；每条首行按「一、板块名｜图表关键词」书写，次行起为正文。可视化图表由各条首行自动生成，留空则整个声明区隐藏）</label>
+          <textarea id="a-stmt-body" class="set-textarea" style="min-height:320px">${escapeHtml(statement.body || "")}</textarea>
         </div>
       </section>
 
@@ -452,10 +452,10 @@ async function renderSiteSettings() {
         title: document.getElementById("a-title").value.trim() || "关于我",
         note: document.getElementById("a-note").value,
         content: document.getElementById("a-content").value,
-        rules: document.getElementById("a-rules").value.split("\n").map((t) => t.trim()).filter(Boolean),
-        clauses: {
-          privacy: { title: "隐私版权声明", body: document.getElementById("a-clause-privacy").value.trim() },
-          license: { title: "许可协议", body: document.getElementById("a-clause-license").value.trim() },
+        statement: {
+          title: document.getElementById("a-stmt-title").value.trim() || "内容声明",
+          lead: document.getElementById("a-stmt-lead").value.trim(),
+          body: document.getElementById("a-stmt-body").value.trim(),
         },
       },
     };
