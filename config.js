@@ -7,6 +7,7 @@ window.SITE = {
   dataPath: "data/posts.json", // 文章数据文件
   sitePath: "data/site.json",  // 站点设置（标题/副标题/侧边栏导航/关于我）
   imageDir: "data/images",     // 图片存放目录
+  videoDir: "data/videos",     // 视频存放目录
 };
 
 // Gitee API 与图片直链前缀
