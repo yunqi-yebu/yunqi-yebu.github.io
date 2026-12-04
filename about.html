@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>关于我 · 云栖野步</title>
-  <link rel="stylesheet" href="style.css?v=20261204a" />
+  <link rel="stylesheet" href="style.css?v=20261204b" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="config.js?v=20261204a"></script>
-  <script src="cloud.js?v=20261204a"></script>
+  <script src="config.js?v=20261204b"></script>
+  <script src="cloud.js?v=20261204b"></script>
 </head>
 <body>
   <div class="layout">
@@ -52,24 +52,28 @@
               <a class="stmt-link" data-clause="privacy" title="点击或悬停查看完整内容">隐私版权声明<sup>1</sup></a>，
               <a class="stmt-link" data-clause="license" title="点击或悬停查看完整内容">许可协议<sup>2</sup></a>，
               <a class="stmt-jump" data-goto="stmt-2">评论区规则<sup>3</sup></a>，
-              <a class="stmt-jump" data-goto="stmt-3">内容声明<sup>4</sup></a>，
-              「<a class="stmt-jump" href="index.html">RSS订阅</a>」。
+            </p>
+            <p class="stmt-lede-single">
+              <a class="stmt-jump" data-goto="stmt-3">内容声明<sup>4</sup></a>。
             </p>
             <div class="stmt-rule-short"></div>
             <div class="stmt-tilde" aria-hidden="true">~ ~ ~ ~</div>
             <ol class="stmt-rules" id="stmt-rules"></ol>
 
-            <div class="stmt-clauses" id="stmt-clauses" style="display:none">
-              <details class="stmt-clause" id="stmt-privacy">
-                <summary><span class="sum-title">隐私版权声明</span><span class="sum-hint">点击展开 / 悬停预览</span></summary>
+            <div class="stmt-end-rule" aria-hidden="true"></div>
+
+            <!-- 完整条款仅作为「点击 / 悬停」浮层的数据源，不再在页面底部呈现为两行标题 -->
+            <div class="stmt-clause-data" id="stmt-clauses" hidden>
+              <div class="stmt-clause" id="stmt-privacy">
+                <span class="sum-title">隐私版权声明</span>
                 <div class="clause-body"></div>
-              </details>
-              <details class="stmt-clause" id="stmt-license">
-                <summary><span class="sum-title">许可协议</span><span class="sum-hint">点击展开 / 悬停预览</span></summary>
+              </div>
+              <div class="stmt-clause" id="stmt-license">
+                <span class="sum-title">许可协议</span>
                 <div class="clause-body"></div>
-              </details>
+              </div>
             </div>
-            <p class="stmt-note">带下划线的词条可点击展开下方条款，或将鼠标悬停于其上预览完整内容；键盘可用 Tab 聚焦后按 Enter 展开。</p>
+            <p class="stmt-note">带下划线的词条可点击或悬停查看完整内容；按 Esc 或点击空白处关闭。</p>
           </section>
         </article>
       </div>
@@ -137,19 +141,16 @@
           }
           return `<p class="lead">${lines.map(esc).join("<br>")}</p>`;
         }).join("");
+      // 条款正文仅填充隐藏数据源，供下方浮层读取；页面底部不再渲染条款标题行
       const clauses = about.clauses || {};
-      let clauseCount = 0;
       ["privacy", "license"].forEach((key) => {
         const box = document.getElementById("stmt-" + key);
         const c = clauses[key];
         const body = String((c && c.body) || "").trim();
-        if (!body) { box.style.display = "none"; return; }
+        if (!body) { box.hidden = true; return; }
         if (c && c.title) box.querySelector(".sum-title").textContent = String(c.title).trim();
         box.querySelector(".clause-body").innerHTML = clauseBodyHtml(body);
-        box.style.display = "";
-        clauseCount++;
       });
-      document.getElementById("stmt-clauses").style.display = clauseCount ? "block" : "none";
       await renderStats();
     }
 
@@ -191,17 +192,24 @@
       ).join("");
     }
 
-    // 声明与许可：悬停浮层预览 + 点击展开定位（事件委托，兼容动态渲染的链接）
+    // 声明与许可：悬停预览 + 点击固定浮层查看完整内容（事件委托，兼容动态渲染的链接）
     (function () {
       const pop = document.getElementById("stmt-popover");
       let hideTimer = null;
+      let pinned = false;   // 点击后浮层固定，便于滚动阅读与点击浮层内的链接
       const closest = (e, sel) => (e.target && e.target.closest) ? e.target.closest(sel) : null;
       const clauseHtml = (key) => {
         const d = document.getElementById("stmt-" + key);
         if (!d) return "";
         return `<div class="pop-title">${d.querySelector(".sum-title").textContent}</div>` +
                `<div class="clause-body">${d.querySelector(".clause-body").innerHTML}</div>` +
-               `<div class="pop-foot">点击词条可展开下方条款并定位阅读 · Esc 关闭预览</div>`;
+               `<div class="pop-foot">悬停或点击词条查看完整内容 · Esc / 点击空白处关闭</div>`;
+      };
+      const closePop = () => {
+        clearTimeout(hideTimer);
+        pop.style.display = "none";
+        pop.setAttribute("aria-hidden", "true");
+        pinned = false;
       };
       const showPop = (link, key) => {
         const html = clauseHtml(key);
@@ -222,22 +230,23 @@
         pop.style.top = top + "px";
       };
       const hidePop = () => {
-        hideTimer = setTimeout(() => {
-          pop.style.display = "none";
-          pop.setAttribute("aria-hidden", "true");
-        }, 200);
+        if (pinned) return;
+        hideTimer = setTimeout(closePop, 200);
       };
       document.addEventListener("mouseover", (e) => {
+        if (pinned) return;
         const l = closest(e, "[data-clause]");
         if (!l || l.contains(e.relatedTarget)) return;
         showPop(l, l.getAttribute("data-clause"));
       });
       document.addEventListener("mouseout", (e) => {
+        if (pinned) return;
         const l = closest(e, "[data-clause]");
         if (!l || l.contains(e.relatedTarget)) return;
         hidePop();
       });
       document.addEventListener("focusin", (e) => {
+        if (pinned) return;
         const l = closest(e, "[data-clause]");
         if (l) showPop(l, l.getAttribute("data-clause"));
       });
@@ -248,32 +257,31 @@
         const l = closest(e, "[data-clause]");
         if (l) {
           e.preventDefault();
-          clearTimeout(hideTimer);
-          pop.style.display = "none";
-          pop.setAttribute("aria-hidden", "true");
-          const d = document.getElementById("stmt-" + l.getAttribute("data-clause"));
-          if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "center" }); }
+          const key = l.getAttribute("data-clause");
+          if (pinned && pop.dataset.clause === key) { closePop(); return; }
+          showPop(l, key);
+          pop.dataset.clause = key;
+          pinned = true;
           return;
         }
         const j = closest(e, "[data-goto]");
         if (j) {
           e.preventDefault();
+          closePop();
           const li = document.getElementById(j.getAttribute("data-goto"));
           if (li) {
             li.scrollIntoView({ behavior: "smooth", block: "center" });
             li.classList.add("flash");
             setTimeout(() => li.classList.remove("flash"), 900);
           }
+          return;
         }
+        if (pinned && !pop.contains(e.target)) closePop();
       });
       pop.addEventListener("mouseenter", () => clearTimeout(hideTimer));
       pop.addEventListener("mouseleave", hidePop);
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") {
-          clearTimeout(hideTimer);
-          pop.style.display = "none";
-          pop.setAttribute("aria-hidden", "true");
-        }
+        if (e.key === "Escape") closePop();
       });
     })();
 
