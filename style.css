@@ -788,3 +788,26 @@ body.page-home .site-footer { font-size: 0.8em; }
 }
 .typo-preview .tp-title { font-weight: 600; margin-bottom: 4px; }
 .typo-preview .tp-text { color: var(--ink-soft); }
+
+/* ---------- 关于我：页内留言区 ----------
+   承接在内容声明之后；iframe 内为云端评论应用的「留言」模式（mode=guestbook），
+   支持填写身份后自动识别并匹配头像。 */
+.guestbook {
+  margin-top: 34px; padding-top: 26px;
+  border-top: 1px solid var(--line);
+}
+.guestbook-title {
+  margin: 0 0 8px; font-family: var(--serif);
+  font-size: 19px; font-weight: 600; letter-spacing: 0.08em;
+  color: var(--ink);
+}
+.guestbook-lead {
+  margin: 0 0 6px; font-size: 13px; line-height: 1.95;
+  color: var(--ink-faint);
+}
+.guestbook-frame { min-height: 420px; }
+@media (max-width: 760px) {
+  .guestbook { margin-top: 28px; padding-top: 22px; }
+  .guestbook-title { font-size: 17px; }
+  .guestbook-lead { font-size: 12.5px; }
+}
