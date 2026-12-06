@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>关于我 · 云栖野步</title>
-  <link rel="stylesheet" href="style.css?v=20261204g" />
+  <link rel="stylesheet" href="style.css?v=20261204h" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="config.js?v=20261204g"></script>
-  <script src="cloud.js?v=20261204g"></script>
+  <script src="config.js?v=20261204h"></script>
+  <script src="cloud.js?v=20261204h"></script>
 </head>
 <body>
   <div class="layout">
@@ -76,8 +76,17 @@
             <div class="stmt-contact">
               <p>侵权通知与争议联系：<a href="mailto:157347353@qq.com">157347353@qq.com</a></p>
               <p>本网页网址：<a href="https://yunqi-yebu.github.io/about.html" target="_blank" rel="noopener noreferrer">https://yunqi-yebu.github.io/about.html</a></p>
-              <p>本网页留言：<a href="https://essay-blog-31967.app.workbuddy.host/?post=about&amp;title=%E5%85%B3%E4%BA%8E%E6%88%91&amp;url=https%3A%2F%2Funqi-yebu.github.io%2Fabout.html&amp;sharecode=ZWX7DJVAZU" target="_blank" rel="noopener noreferrer">点击前往本页留言区</a></p>
+              <p>本网页留言：<a href="https://essay-blog-31967.app.workbuddy.host/?post=about&amp;title=%E5%85%B3%E4%BA%8E%E6%88%91&amp;url=https%3A%2F%2Funqi-yebu.github.io%2Fabout.html&amp;mode=guestbook&amp;sharecode=ZWX7DJVAZU" target="_blank" rel="noopener noreferrer">点击前往本页留言区</a></p>
             </div>
+          </section>
+
+          <!-- 页内留言区：复用云端评论应用的「留言」模式，post=about 独立留言簿；
+               填写邮箱 / QQ号 / 主页网址 / 头像图片链接可自动识别并匹配头像 -->
+          <section class="guestbook" id="guestbook">
+            <h2 class="guestbook-title">留 言</h2>
+            <p class="guestbook-lead">路过就留一句吧。填写邮箱、QQ 号、主页网址或头像图片链接，系统会自动识别并匹配你的头像；填写微信号也可留下标识。</p>
+            <iframe class="comments-frame guestbook-frame" title="关于我 · 留言区" scrolling="no"
+              src="https://essay-blog-31967.app.workbuddy.host/?post=about&amp;title=%E5%85%B3%E4%BA%8E%E6%88%91&amp;url=https%3A%2F%2Funqi-yebu.github.io%2Fabout.html&amp;mode=guestbook&amp;sharecode=ZWX7DJVAZU"></iframe>
           </section>
         </article>
       </div>
@@ -87,6 +96,13 @@
   </div>
 
   <script>
+    // 留言区 iframe 高度自适应：评论应用定时 postMessage 上报内容高度
+    window.addEventListener("message", (e) => {
+      if (!e.data || e.data.type !== "yqyb-comments-height") return;
+      const frame = document.querySelector(".guestbook-frame");
+      if (frame && Number(e.data.height) > 100) frame.style.height = Number(e.data.height) + "px";
+    });
+
     // 关于我：内容来自站点设置（后台可编辑），Markdown 渲染，支持图片
     async function renderAbout() {
       const site = await Cloud.initChrome();
