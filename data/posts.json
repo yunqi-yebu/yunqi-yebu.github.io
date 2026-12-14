@@ -35,5 +35,24 @@
       "indent": 2
     },
     "updated_at": "2026-12-04T06:48:27.677Z"
+  },
+  {
+    "id": "pmxndj3yni55s",
+    "created_at": "2026-12-14T14:34:35.855Z",
+    "title": "换个角度看生活  你一直被偷偷爱着",
+    "excerpt": "堵车，那是因为你有车。 你讨厌清晨的闹钟？那是因为你有了工作。 你讨厌做不完的家务？那是因为你有遮风避雨的地方。 你讨厌父母翻来覆去的唠叨？那是因为你的父母还健在。 你讨厌有上不完的课、做不完的题？那",
+    "content": "堵车，那是因为你有车。\n你讨厌清晨的闹钟？那是因为你有了工作。\n你讨厌做不完的家务？那是因为你有遮风避雨的地方。\n你讨厌父母翻来覆去的唠叨？那是因为你的父母还健在。\n你讨厌有上不完的课、做不完的题？那是因为你还有改变命运的机会。\n\n![被偷偷爱着](https://gitee.com/educational-innovation-zone/my-blog/raw/master/data/images/1797258851678-ow6fql.jpg)\n\n什么事情都有两面性。你讨厌窗外喧嚣，那是因为你生活的地方充满了烟火。\n总有令人皱眉的瞬间，换一个角度——\n我们一直被偷偷地爱着。",
+    "cover_image": "https://gitee.com/educational-innovation-zone/my-blog/raw/master/data/images/1797258832361-l991e6.jpg",
+    "category": "随笔",
+    "tags": [
+      "随笔"
+    ],
+    "status": "draft",
+    "typography": {
+      "fontSize": 17,
+      "lineHeight": 1.95,
+      "indent": 2
+    },
+    "updated_at": "2026-12-14T14:34:35.855Z"
   }
 ]
