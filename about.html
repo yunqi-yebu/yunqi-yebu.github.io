@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>关于我 · 云栖野步</title>
-  <link rel="stylesheet" href="style.css?v=20261204h" />
+  <link rel="stylesheet" href="style.css?v=20261217a" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="config.js?v=20261204h"></script>
-  <script src="cloud.js?v=20261204h"></script>
+  <script src="config.js?v=20261217a"></script>
+  <script src="cloud.js?v=20261217a"></script>
 </head>
 <body>
   <div class="layout">
@@ -53,38 +53,37 @@
 
             <figure class="stmt-chart" id="stmt-chart">
               <figcaption class="chart-cap">
-                <span>条款一览</span>
+                <span data-ui="stmtChartCap">条款一览</span>
                 <span class="chart-legend" aria-hidden="true">
-                  <i class="lg-dot lg-right"></i>权利与授权
-                  <i class="lg-dot lg-duty"></i>义务与规范
-                  <i class="lg-dot lg-relief"></i>责任与救济
+                  <i class="lg-dot lg-right"></i><span data-ui="stmtLegendRight">权利与授权</span>
+                  <i class="lg-dot lg-duty"></i><span data-ui="stmtLegendDuty">义务与规范</span>
+                  <i class="lg-dot lg-relief"></i><span data-ui="stmtLegendRelief">责任与救济</span>
                 </span>
               </figcaption>
               <div class="chart-grid" id="chart-grid"></div>
               <div class="chart-preview" id="chart-preview" role="dialog" aria-modal="false" aria-labelledby="chart-preview-title" hidden>
                 <div class="chart-preview-title" id="chart-preview-title"></div>
                 <div class="chart-preview-body" id="chart-preview-body"></div>
-                <div class="chart-preview-hint">再次点击卡片或按 Esc 关闭</div>
+                <div class="chart-preview-hint" data-ui="stmtHint">再次点击卡片或按 Esc 关闭</div>
               </div>
-              <div class="chart-basis">
-                依据《中华人民共和国民法典》《中华人民共和国个人信息保护法》《中华人民共和国著作权法》
+              <div class="chart-basis" data-ui="stmtBasis">依据《中华人民共和国民法典》《中华人民共和国个人信息保护法》《中华人民共和国著作权法》
                 《中华人民共和国网络安全法》《网络信息内容生态治理规定》等现行法律法规 · 内容许可 CC BY-NC-ND 4.0
               </div>
             </figure>
 
             <div class="stmt-body" id="stmt-body" hidden></div>
             <div class="stmt-contact">
-              <p>侵权通知与争议联系：<a href="mailto:157347353@qq.com">157347353@qq.com</a></p>
-              <p>本网页网址：<a href="https://yunqi-yebu.github.io/about.html" target="_blank" rel="noopener noreferrer">https://yunqi-yebu.github.io/about.html</a></p>
-              <p>本网页留言：<a href="https://essay-blog-31967.app.workbuddy.host/?post=about&amp;title=%E5%85%B3%E4%BA%8E%E6%88%91&amp;url=https%3A%2F%2Funqi-yebu.github.io%2Fabout.html&amp;mode=guestbook&amp;sharecode=ZWX7DJVAZU" target="_blank" rel="noopener noreferrer">点击前往本页留言区</a></p>
+              <p><span data-ui="stmtContact">侵权通知与争议联系：</span><a href="mailto:157347353@qq.com">157347353@qq.com</a></p>
+              <p><span data-ui="stmtSiteUrl">本网页网址：</span><a href="https://yunqi-yebu.github.io/about.html" target="_blank" rel="noopener noreferrer">https://yunqi-yebu.github.io/about.html</a></p>
+              <p><span data-ui="stmtGuestbookUrl">本网页留言：</span><a href="https://essay-blog-31967.app.workbuddy.host/?post=about&amp;title=%E5%85%B3%E4%BA%8E%E6%88%91&amp;url=https%3A%2F%2Funqi-yebu.github.io%2Fabout.html&amp;mode=guestbook&amp;sharecode=ZWX7DJVAZU" target="_blank" rel="noopener noreferrer" data-ui="stmtGuestbookLink">点击前往本页留言区</a></p>
             </div>
           </section>
 
           <!-- 页内留言区：复用云端评论应用的「留言」模式，post=about 独立留言簿；
                填写邮箱 / QQ号 / 主页网址 / 头像图片链接可自动识别并匹配头像 -->
           <section class="guestbook" id="guestbook">
-            <h2 class="guestbook-title">留 言</h2>
-            <p class="guestbook-lead">路过就留一句吧。填写邮箱、QQ 号、主页网址或头像图片链接，系统会自动识别并匹配你的头像；填写微信号也可留下标识。</p>
+            <h2 class="guestbook-title" data-ui="guestbookTitle">留 言</h2>
+            <p class="guestbook-lead" data-ui="guestbookLead">路过就留一句吧。填写邮箱、QQ 号、主页网址或头像图片链接，系统会自动识别并匹配你的头像；填写微信号也可留下标识。</p>
             <iframe class="comments-frame guestbook-frame" title="关于我 · 留言区" scrolling="no"
               src="https://essay-blog-31967.app.workbuddy.host/?post=about&amp;title=%E5%85%B3%E4%BA%8E%E6%88%91&amp;url=https%3A%2F%2Funqi-yebu.github.io%2Fabout.html&amp;mode=guestbook&amp;sharecode=ZWX7DJVAZU"></iframe>
           </section>
@@ -184,7 +183,7 @@
           </div>`).join("");
         initChartPreview();
       }
-      await renderStats();
+      await renderStats(site);
     }
 
     // 六块条款卡片：悬停预览，点击固定；再次点击、移开或 Esc 恢复
@@ -294,7 +293,7 @@
     function fmtNum(n) {
       return n >= 10000 ? (Math.round(n / 1000) / 10) + "万" : String(n);
     }
-    async function renderStats() {
+    async function renderStats(site) {
       const box = document.getElementById("about-stats");
       let posts = [];
       try { posts = await Cloud.getPosts(); } catch (e) {}
@@ -315,13 +314,17 @@
       let views = 0;
       if (window.getViewCount) posts.forEach((p) => { views += window.getViewCount(p.id); });
 
+      const defNames = ["文章总数", "累计字数", "图片总数", "标签总数", "运营天数", "本机访问"];
+      const customNames = String(Cloud.uiText ? Cloud.uiText(site, "statNames", "") : "")
+        .split("\n").map((s) => s.trim()).filter(Boolean);
+      const names = defNames.map((d, i) => (customNames[i] && customNames[i].trim()) ? customNames[i].trim() : d);
       const cards = [
-        [fmtNum(posts.length), "文章总数"],
-        [fmtNum(words), "累计字数"],
-        [fmtNum(imgs), "图片总数"],
-        [fmtNum(tags.length), "标签总数"],
-        [fmtNum(days), "运营天数"],
-        [fmtNum(views), "本机访问"],
+        [fmtNum(posts.length), names[0]],
+        [fmtNum(words), names[1]],
+        [fmtNum(imgs), names[2]],
+        [fmtNum(tags.length), names[3]],
+        [fmtNum(days), names[4]],
+        [fmtNum(views), names[5]],
       ];
       box.innerHTML = cards.map((c) =>
         `<div class="st-card"><div class="st-num">${c[0]}</div><div class="st-lab">${c[1]}</div></div>`
