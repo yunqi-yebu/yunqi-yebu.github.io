@@ -99,19 +99,40 @@ async function loadForWrite(token) {
 // 后台每次保存/发布/站点设置成功后立即触发事件；服务端收到后把 Gitee 数据
 // 镜像到 GitHub Pages 仓库。事件驱动，无定时器、无轮询、无 1 小时等待。
 // fire-and-forget：同步服务不可用时静默降级，绝不阻塞或中断原有保存流程。
+let lastSyncPromise = null;
+
 function notifySync() {
   const url = window.SYNC && window.SYNC.endpoint;
-  if (!url) return;
-  try {
-    fetch(url, {
-      method: "POST",
-      mode: "cors",
-      headers: { "Content-Type": "text/plain" }, // 简单请求，避开 CORS 预检
-      body: "sync",
-      keepalive: true,                            // 页面跳转/关闭也能发出
-      cache: "no-store",
-    }).catch(() => {});
-  } catch (_) {}
+  if (!url) {
+    lastSyncPromise = Promise.resolve({ ok: false, reason: "no-endpoint" });
+    return lastSyncPromise;
+  }
+  const task = (async () => {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        mode: "cors",
+        headers: { "Content-Type": "text/plain" }, // 简单请求，避开 CORS 预检
+        body: "sync",
+        keepalive: true,                          // 页面跳转/关闭也能发出
+        cache: "no-store",
+      });
+      let data = null;
+      try { data = await res.json(); } catch (_) {}
+      return { ok: res.ok && !!(data && data.ok), data, reason: res.ok ? "" : ("HTTP " + res.status) };
+    } catch (e) {
+      return { ok: false, reason: (e && e.message) || "network" };
+    }
+  })();
+  lastSyncPromise = task;
+  return task;
+}
+
+// 后台保存后等待最近一次同步完成；带超时，避免同步服务不可达时长时间挂起
+function waitSync(timeoutMs) {
+  if (!lastSyncPromise) return Promise.resolve({ ok: false, reason: "no-sync" });
+  const timeout = new Promise((r) => setTimeout(() => r({ ok: false, reason: "timeout" }), timeoutMs || 8000));
+  return Promise.race([lastSyncPromise, timeout]);
 }
 
 // 保存文章列表（覆盖写入）
@@ -312,6 +333,32 @@ const DEFAULT_SITE = {
     { label: "关于我", href: "about.html" },
   ],
   subNav: [{ label: "后台写作", href: "admin.html" }],
+  // 界面文案：页面内固定文字，后台「站点设置 → 界面文案」可改；缺省用下列默认值
+  ui: {
+    filterCat: "分 类",
+    filterTag: "标 签",
+    loading: "正在加载…",
+    listEmpty: "这里还没有内容。",
+    listEmptyAll: "这里还没有发布任何随笔，去后台写第一篇吧。",
+    backHome: "← 返回首页",
+    postMissingId: "缺少文章 ID。",
+    postNotFound: "文章不存在或未发布。",
+    postFail: "加载失败，请稍后重试。",
+    backList: "返回列表",
+    stmtChartCap: "条款一览",
+    stmtLegendRight: "权利与授权",
+    stmtLegendDuty: "义务与规范",
+    stmtLegendRelief: "责任与救济",
+    stmtHint: "再次点击卡片或按 Esc 关闭",
+    stmtBasis: "依据《中华人民共和国民法典》《中华人民共和国个人信息保护法》《中华人民共和国著作权法》\n《中华人民共和国网络安全法》《网络信息内容生态治理规定》等现行法律法规 · 内容许可 CC BY-NC-ND 4.0",
+    stmtContact: "侵权通知与争议联系：",
+    stmtSiteUrl: "本网页网址：",
+    stmtGuestbookUrl: "本网页留言：",
+    stmtGuestbookLink: "点击前往本页留言区",
+    guestbookTitle: "留 言",
+    guestbookLead: "路过就留一句吧。填写邮箱、QQ 号、主页网址或头像图片链接，系统会自动识别并匹配你的头像；填写微信号也可留下标识。",
+    statNames: "文章总数\n累计字数\n图片总数\n标签总数\n运营天数\n本机访问",
+  },
   // 首页排版：字体枚举 + 基准字号（px），后台「站点设置」可改并持久保存
   typo: { font: "default", fontSize: 15 },
   about: {
@@ -341,6 +388,13 @@ function normalizeSite(raw) {
   s.nav = Array.isArray(s.nav) ? s.nav : base.nav;
   s.subNav = Array.isArray(s.subNav) ? s.subNav : base.subNav;
   s.about = Object.assign({}, DEFAULT_SITE.about, s.about || {});
+  // 界面文案：逐项与默认值合并，缺项或损坏项回退默认，保证旧数据兼容
+  const uiRaw = (s.ui && typeof s.ui === "object") ? s.ui : {};
+  s.ui = {};
+  Object.keys(DEFAULT_SITE.ui).forEach((k) => {
+    const v = uiRaw[k];
+    s.ui[k] = (typeof v === "string" && v.trim()) ? v : DEFAULT_SITE.ui[k];
+  });
   // 首页排版：字体枚举与字号白名单校验，脏数据一律回退默认值
   const t = Object.assign({}, DEFAULT_SITE.typo, s.typo || {});
   s.typo = {
@@ -523,6 +577,22 @@ function applyHomeTypo(site) {
   document.documentElement.style.setProperty("--home-fs", s.typo.fontSize + "px");
 }
 
+// 界面文案：取单个文案值（site 缺省时用内置默认），供各页面读取
+function uiText(site, key, fallback) {
+  const ui = (site && site.ui) || DEFAULT_SITE.ui;
+  const v = ui[key];
+  return (typeof v === "string" && v.trim()) ? v : (fallback != null ? fallback : (DEFAULT_SITE.ui[key] || ""));
+}
+
+// 把界面文案应用到页面：元素加 data-ui="键名" 即可自动填入对应文案（纯文本，避免注入）
+function applyUiLabels(site) {
+  if (!document) return;
+  document.querySelectorAll("[data-ui]").forEach((el) => {
+    const key = el.getAttribute("data-ui");
+    if (key) el.textContent = uiText(site, key, el.textContent);
+  });
+}
+
 // 把站点设置应用到当前页面：标题、副标题、侧边栏导航、页脚、浏览器标题
 function applySiteChrome(site) {
   const s = normalizeSite(site);
@@ -535,6 +605,7 @@ function applySiteChrome(site) {
     document.title = document.title.split("云栖野步").join(s.title);
   }
   applyHomeTypo(s);
+  applyUiLabels(s);
   window.__site = s;
   return s;
 }
@@ -555,5 +626,6 @@ Object.assign(window.Cloud, {
   getSite, loadSiteForWrite, saveSite, applySiteChrome, initChrome,
   getCategories, categoryLabel,
   HOME_FONTS, HOME_FONT_SIZES, applyHomeTypo,
+  uiText, waitSync, applyUiLabels,
 });
 window.DEFAULT_SITE = DEFAULT_SITE;
