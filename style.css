@@ -775,6 +775,16 @@ body.page-home .filter-label { font-size: 0.8em; }
 body.page-home .empty { font-size: 1em; }
 body.page-home .site-footer { font-size: 0.8em; }
 
+/* 后台：界面文案双列编辑 */
+.ui-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 16px; margin-top: 14px; }
+.ui-grid .field.full { grid-column: auto; }
+.ui-grid .field { margin-bottom: 14px; }
+@media (max-width: 760px) { .ui-grid { grid-template-columns: 1fr; } }
+
+/* 后台：保存后同步状态提示条 */
+.sync-note { margin: 4px 0 16px; min-height: 0; }
+.sync-note:empty { display: none; }
+
 /* 后台：字体与字号实时预览 */
 .typo-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
 .typo-row .field { flex: 1 1 200px; margin-bottom: 0; }
