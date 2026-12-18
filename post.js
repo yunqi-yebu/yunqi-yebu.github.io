@@ -46,16 +46,18 @@ window.addEventListener("message", (e) => {
 
 async function load() {
   const site = await Cloud.initChrome().catch(() => null); // 应用站点标题/副标题/页脚等设置
+  const ui = (key, fallback) => (window.Cloud && Cloud.uiText) ? Cloud.uiText(site, key, fallback) : fallback;
+  const esc = (s) => escapeHtml(s);
   const id = new URLSearchParams(location.search).get("id");
   if (!id) {
-    postEl.innerHTML = '<div class="empty">缺少文章 ID。<a href="index.html">返回列表</a></div>';
+    postEl.innerHTML = `<div class="empty">${esc(ui("postMissingId", "缺少文章 ID。"))}<a href="index.html">${esc(ui("backList", "返回列表"))}</a></div>`;
     return;
   }
 
   try {
     const p = await Cloud.getPost(id);
     if (!p || p.status !== "published") {
-      postEl.innerHTML = '<div class="empty">文章不存在或未发布。<a href="index.html">返回列表</a></div>';
+      postEl.innerHTML = `<div class="empty">${esc(ui("postNotFound", "文章不存在或未发布。"))}<a href="index.html">${esc(ui("backList", "返回列表"))}</a></div>`;
       return;
     }
 
@@ -79,8 +81,9 @@ async function load() {
         : `<p>${rawContent.replace(/</g, "&lt;")}</p>`
     );
 
+    const backHome = esc(ui("backHome", "← 返回首页"));
     postEl.innerHTML = `
-      <a class="post-back" href="index.html">← 返回首页</a>
+      <a class="post-back" href="index.html">${backHome}</a>
       <h1 class="post-title">${escapeHtml(p.title)}</h1>
       <div class="post-meta">${meta}${tags ? " &nbsp; " + tags : ""}<span class="meta-right">${viewBadge}</span></div>
       ${cover}
@@ -90,7 +93,7 @@ async function load() {
           src="https://essay-blog-31967.app.workbuddy.host/?post=${encodeURIComponent(p.id)}&title=${encodeURIComponent(p.title)}&url=${encodeURIComponent(location.href.split("#")[0])}&sharecode=ZWX7DJVAZU"></iframe>
       </section>
       <div class="post-end-nav">
-        <a class="post-home-btn" href="index.html">← 返回首页</a>
+        <a class="post-home-btn" href="index.html">${backHome}</a>
       </div>
     `;
     // 应用本篇的排版参数（字号/行距/首行缩进），无设置时保持默认
@@ -107,7 +110,8 @@ async function load() {
     document.title = `${p.title} · ${siteTitle}`;
   } catch (err) {
     console.error(err);
-    postEl.innerHTML = '<div class="empty">加载失败，请稍后重试。</div>';
+    const ui = (window.Cloud && Cloud.uiText) ? Cloud.uiText((window.__site || null), "postFail", "加载失败，请稍后重试。") : "加载失败，请稍后重试。";
+    postEl.innerHTML = `<div class="empty">${escapeHtml(ui)}</div>`;
   }
 }
 
