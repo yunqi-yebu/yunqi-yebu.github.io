@@ -8,6 +8,8 @@ let categories = [];        // 作品分类：来自站点导航 [{value,label}]
 let categoryLabelMap = {};   // 分类键 → 显示名
 let activeCategory = null;
 let activeTag = null;
+let siteCfg = null;          // 站点设置（含界面文案）
+const ui = (key, fallback) => (window.Cloud && Cloud.uiText) ? Cloud.uiText(siteCfg, key, fallback) : fallback;
 
 // 支持通过 URL 参数直接进入某分类/标签（如 index.html?cat=运动、index.html?tag=随笔）
 const urlCat = new URLSearchParams(location.search).get("cat");
@@ -64,7 +66,7 @@ function renderList() {
   if (activeTag) posts = posts.filter((p) => (p.tags || []).includes(activeTag));
 
   if (!posts.length) {
-    essayListEl.innerHTML = '<div class="empty">这里还没有内容。</div>';
+    essayListEl.innerHTML = `<div class="empty">${escapeHtml(ui("listEmpty", "这里还没有内容。"))}</div>`;
     return;
   }
 
@@ -103,6 +105,7 @@ const siteReady = (window.Cloud && Cloud.initChrome)
 const postsReady = Cloud.getPosts();
 
 Promise.all([siteReady, postsReady]).then(([site, posts]) => {
+  siteCfg = site;
   categories = Cloud.getCategories ? Cloud.getCategories(site || window.DEFAULT_SITE) : [];
   categoryLabelMap = Object.fromEntries(categories.map((c) => [c.value, c.label]));
   allPosts = posts
@@ -111,11 +114,11 @@ Promise.all([siteReady, postsReady]).then(([site, posts]) => {
 
   renderChips(); // 分类来自导航，即使暂无文章也照常展示
   if (!allPosts.length) {
-    essayListEl.innerHTML = '<div class="empty">这里还没有发布任何随笔，去后台写第一篇吧。</div>';
+    essayListEl.innerHTML = `<div class="empty">${escapeHtml(ui("listEmptyAll", "这里还没有发布任何随笔，去后台写第一篇吧。"))}</div>`;
     return;
   }
   renderList();
 }).catch((err) => {
   console.error(err);
-  essayListEl.innerHTML = '<div class="empty">加载失败，请稍后重试。</div>';
+  essayListEl.innerHTML = `<div class="empty">${escapeHtml(ui("postFail", "加载失败，请稍后重试。"))}</div>`;
 });
