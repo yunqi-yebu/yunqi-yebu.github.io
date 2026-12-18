@@ -66,6 +66,16 @@ function setMsg(el, text, kind) {
   el.textContent = text || "";
   el.className = "form-msg" + (kind ? " " + kind : "");
 }
+// 保存成功后等待服务端同步返回，给出真实状态；Pages 构建约 30 秒，提示预期生效时间
+async function syncFeedback(el, okText) {
+  if (!Cloud.waitSync) { setMsg(el, okText, "ok"); return; }
+  const r = await Cloud.waitSync(9000);
+  if (r && r.ok) {
+    setMsg(el, okText + " · 已同步到前台数据源，约 30 秒后刷新可见", "ok");
+  } else {
+    setMsg(el, okText + " · 同步未及时确认，数据已保存，稍后刷新即可", "ok");
+  }
+}
 function genId() {
   return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
@@ -157,7 +167,18 @@ async function renderApp() {
       <button class="btn btn-ghost" id="site-btn" style="margin-left:8px">⚙ 站点设置</button>
       <button class="btn btn-ghost" id="cmt-btn" style="margin-left:8px">💬 评论管理</button>
     </div>
+    <div class="form-msg sync-note" id="sync-note"></div>
     <div class="posts-manage" id="posts-manage"><div class="empty">加载中…</div></div>`;
+
+  // 显示上一次保存的同步状态（文章保存后立即返回列表，状态异步回填）
+  try {
+    const pending = sessionStorage.getItem("yqyb_sync_note");
+    if (pending) {
+      sessionStorage.removeItem("yqyb_sync_note");
+      const note = document.getElementById("sync-note");
+      if (note) { note.textContent = pending; note.className = "form-msg sync-note ok"; }
+    }
+  } catch (_) {}
 
   document.getElementById("logout-btn").onclick = () => {
     sessionStorage.removeItem("gitee_token");
@@ -217,6 +238,18 @@ async function loadMyPosts() {
         post.status = post.status === "published" ? "draft" : "published";
         post.updated_at = new Date().toISOString();
         await persist();
+        const note = document.getElementById("sync-note");
+        if (note) { note.textContent = "发布状态已更新，正在同步…"; note.className = "form-msg sync-note"; }
+        if (Cloud.waitSync) {
+          Cloud.waitSync(9000).then((r) => {
+            const n = document.getElementById("sync-note");
+            if (!n) return;
+            n.textContent = (r && r.ok)
+              ? "发布状态已同步，约 30 秒后前台刷新可见"
+              : "发布状态已保存，同步未及时确认，稍后刷新即可";
+            n.className = "form-msg sync-note ok";
+          });
+        }
         loadMyPosts();
       };
       item.querySelector(".act-del").onclick = async () => {
@@ -275,6 +308,34 @@ function mountNavEditor(container, list, redraw) {
     });
   });
 }
+
+// 界面文案字段：与 cloud.js DEFAULT_SITE.ui 一一对应；多行项用 textarea
+const UI_FIELDS = [
+  ["filterCat", "首页 · 分类栏标签"],
+  ["filterTag", "首页 · 标签栏标签"],
+  ["loading", "通用 · 加载中提示"],
+  ["listEmpty", "首页 · 分类下无内容提示"],
+  ["listEmptyAll", "首页 · 全部无内容提示"],
+  ["backHome", "详情页 · 返回首页"],
+  ["backList", "详情页 · 返回列表"],
+  ["postMissingId", "详情页 · 缺少 ID 提示"],
+  ["postNotFound", "详情页 · 文章未发布提示"],
+  ["postFail", "详情页 · 加载失败提示"],
+  ["stmtChartCap", "关于我 · 图表标题"],
+  ["stmtLegendRight", "关于我 · 图例（权利）"],
+  ["stmtLegendDuty", "关于我 · 图例（义务）"],
+  ["stmtLegendRelief", "关于我 · 图例（救济）"],
+  ["stmtHint", "关于我 · 卡片浮层提示"],
+  ["stmtBasis", "关于我 · 法律依据", true],
+  ["stmtContact", "关于我 · 联系区标题"],
+  ["stmtSiteUrl", "关于我 · 网址行标签"],
+  ["stmtGuestbookUrl", "关于我 · 留言行标签"],
+  ["stmtGuestbookLink", "关于我 · 留言链接文字"],
+  ["guestbookTitle", "留言区 · 标题"],
+  ["guestbookLead", "留言区 · 引导语", true],
+  ["statNames", "关于我 · 统计卡片名称（每行一个，共 6 个）", true],
+];
+const UI_MULTI = new Set(["stmtBasis", "guestbookLead", "statNames"]);
 
 async function renderSiteSettings() {
   root.innerHTML = `
@@ -388,6 +449,20 @@ async function renderSiteSettings() {
         </div>
       </section>
 
+      <section class="set-card">
+        <h3>界 面 文 案</h3>
+        <div class="set-note">首页、详情页、关于我页与留言区的固定文字均可在此修改；留空则恢复系统默认文案。保存后前台刷新即可生效。</div>
+        <div class="ui-grid">
+          ${UI_FIELDS.map(([key, label, multi]) => `
+            <div class="field full">
+              <label>${escapeHtml(label)}</label>
+              ${multi
+                ? `<textarea id="ui-${key}" class="set-textarea" style="min-height:70px">${escapeHtml(site.ui && site.ui[key] || "")}</textarea>`
+                : `<input type="text" id="ui-${key}" value="${escapeHtml(site.ui && site.ui[key] || "")}" />`}
+            </div>`).join("")}
+        </div>
+      </section>
+
       <div class="set-actions">
         <button class="btn" id="save-site">保 存 设 置</button>
         <span class="set-note">保存后前台刷新即可生效</span>
@@ -469,6 +544,14 @@ async function renderSiteSettings() {
           body: document.getElementById("a-stmt-body").value.trim(),
         },
       },
+      ui: (() => {
+        const out = {};
+        UI_FIELDS.forEach(([key]) => {
+          const el = document.getElementById("ui-" + key);
+          if (el) out[key] = el.value.trim();
+        });
+        return out;
+      })(),
     };
     btn.disabled = true;
     setMsg(msg, "保存中…");
@@ -476,7 +559,8 @@ async function renderSiteSettings() {
       const r = await Cloud.saveSite(payload, TOKEN, sha);
       if (r && r.content && r.content.sha) sha = r.content.sha;
       try { localStorage.setItem("yqyb_site_cache", JSON.stringify(payload)); } catch (_) {}
-      setMsg(msg, "已保存并即时同步到前台，刷新即可看到更新", "ok");
+      setMsg(msg, "已保存，正在同步…");
+      await syncFeedback(msg, "站点设置已保存");
     } catch (e) {
       setMsg(msg, "保存失败：" + (e.message || "未知错误"), "err");
     } finally {
@@ -669,6 +753,23 @@ async function renderEditor(post) {
       }
       await persist();
       renderApp();
+      // 同步状态异步回填到列表顶部提示条，不阻塞返回列表
+      const note = document.getElementById("sync-note");
+      if (note) { note.textContent = "随笔已保存，正在同步…"; note.className = "form-msg sync-note"; }
+      if (Cloud.waitSync) {
+        Cloud.waitSync(9000).then((r) => {
+          const n = document.getElementById("sync-note");
+          if (!n) return;
+          const pre = "随笔已保存";
+          if (r && r.ok) {
+            n.textContent = pre + " · 已同步到前台数据源，约 30 秒后刷新可见";
+            n.className = "form-msg sync-note ok";
+          } else {
+            n.textContent = pre + " · 同步未及时确认，数据已保存，稍后刷新即可";
+            n.className = "form-msg sync-note ok";
+          }
+        });
+      }
     } catch (e) {
       setMsg(msg, "保存失败：" + (e.message || "未知错误"), "err");
       btn.disabled = false;
