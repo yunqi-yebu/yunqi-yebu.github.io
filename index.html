@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>云栖野步 · 个人文集</title>
-  <link rel="stylesheet" href="style.css?v=20261204h" />
+  <link rel="stylesheet" href="style.css?v=20261217a" />
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="config.js?v=20261204h"></script>
-  <script src="cloud.js?v=20261204h"></script>
+  <script src="config.js?v=20261217a"></script>
+  <script src="cloud.js?v=20261217a"></script>
 </head>
 <body class="page-home">
   <div class="layout">
@@ -37,16 +37,16 @@
       <div class="container container-wide">
         <div class="filters">
           <div class="filter-row">
-            <div class="filter-label">分 类</div>
+            <div class="filter-label" data-ui="filterCat">分 类</div>
             <div class="chips" id="category-list"></div>
           </div>
           <div class="filter-row">
-            <div class="filter-label">标 签</div>
+            <div class="filter-label" data-ui="filterTag">标 签</div>
             <div class="chips" id="tag-list"></div>
           </div>
         </div>
         <section class="essay-list" id="essay-list">
-          <div class="empty">正在加载…</div>
+          <div class="empty" data-ui="loading">正在加载…</div>
         </section>
       </div>
 
@@ -54,6 +54,6 @@
     </main>
   </div>
 
-  <script src="reader.js?v=20261204h"></script>
+  <script src="reader.js?v=20261217a"></script>
 </body>
 </html>
