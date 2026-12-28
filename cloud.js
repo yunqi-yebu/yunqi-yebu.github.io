@@ -335,7 +335,6 @@ const DEFAULT_SITE = {
   subNav: [{ label: "后台写作", href: "admin.html" }],
   // 界面文案：页面内固定文字，后台「站点设置 → 界面文案」可改；缺省用下列默认值
   ui: {
-    filterCat: "分 类",
     filterTag: "标 签",
     loading: "正在加载…",
     listEmpty: "这里还没有内容。",
