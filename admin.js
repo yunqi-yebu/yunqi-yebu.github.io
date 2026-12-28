@@ -311,7 +311,6 @@ function mountNavEditor(container, list, redraw) {
 
 // 界面文案字段：与 cloud.js DEFAULT_SITE.ui 一一对应；多行项用 textarea
 const UI_FIELDS = [
-  ["filterCat", "首页 · 分类栏标签"],
   ["filterTag", "首页 · 标签栏标签"],
   ["loading", "通用 · 加载中提示"],
   ["listEmpty", "首页 · 分类下无内容提示"],
