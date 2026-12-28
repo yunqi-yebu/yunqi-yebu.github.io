@@ -1,6 +1,5 @@
 // 读者端首页：拉取已发布随笔，按分类/标签筛选（数据来自 Gitee 仓库）
 const essayListEl = document.getElementById("essay-list");
-const categoryListEl = document.getElementById("category-list");
 const tagListEl = document.getElementById("tag-list");
 
 let allPosts = [];
@@ -31,25 +30,13 @@ function escapeHtml(s) {
 }
 
 function renderChips() {
-  // 作品分类直接取自主页导航配置，顺序与栏目一致；标签仍取自文章数据
+  // 标签取自文章数据；分类筛选由侧栏导航（?cat=）承担，主页不再重复展示分类 chips
   const tags = [...new Set(allPosts.flatMap((p) => p.tags || []).filter(Boolean))];
-
-  categoryListEl.innerHTML =
-    `<span class="chip ${!activeCategory ? "active" : ""}" data-cat="">全部</span>` +
-    categories.map((c) => `<span class="chip ${activeCategory === c.value ? "active" : ""}" data-cat="${escapeHtml(c.value)}">${escapeHtml(c.label)}</span>`).join("");
 
   tagListEl.innerHTML =
     `<span class="chip ${!activeTag ? "active" : ""}" data-tag="">全部</span>` +
     tags.map((t) => `<span class="chip ${activeTag === t ? "active" : ""}" data-tag="${escapeHtml(t)}">${escapeHtml(t)}</span>`).join("");
 
-  categoryListEl.querySelectorAll(".chip").forEach((el) => {
-    el.onclick = () => {
-      activeCategory = el.dataset.cat || null;
-      activeTag = null;
-      renderChips();
-      renderList();
-    };
-  });
   tagListEl.querySelectorAll(".chip").forEach((el) => {
     el.onclick = () => {
       activeTag = el.dataset.tag || null;
@@ -112,7 +99,7 @@ Promise.all([siteReady, postsReady]).then(([site, posts]) => {
     .filter((p) => p.status === "published")
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
-  renderChips(); // 分类来自导航，即使暂无文章也照常展示
+  renderChips(); // 标签 chips 照常展示；分类筛选由侧栏 ?cat= 驱动
   if (!allPosts.length) {
     essayListEl.innerHTML = `<div class="empty">${escapeHtml(ui("listEmptyAll", "这里还没有发布任何随笔，去后台写第一篇吧。"))}</div>`;
     return;
