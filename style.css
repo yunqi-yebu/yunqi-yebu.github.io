@@ -7,6 +7,8 @@
   --accent: #8a6f47;
   --accent-soft: #b9a47e;
   --line: #e4ddd0;
+  --brand-bg: #e3f2e5;
+  --brand-line: #cbe4cf;
   --max: 760px;
   --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
   --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -43,7 +45,7 @@ a:hover { text-decoration: underline; }
 /* 品牌区：头像 + 站名 + 一句话，构成最高层级 */
 .brand-avatar {
   width: 62px; height: 62px; border-radius: 50%;
-  background: var(--paper-2); border: 1px solid var(--line);
+  background: var(--brand-bg); border: 1px solid var(--brand-line);
   display: flex; align-items: center; justify-content: center;
   margin-bottom: 20px; overflow: hidden;
   box-shadow: 0 3px 14px rgba(138, 111, 71, .10);
